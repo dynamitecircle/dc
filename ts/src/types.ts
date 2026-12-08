@@ -226,7 +226,12 @@ export type NotificationChannelUpdate = {
 };
 
 export interface NotificationsUpdateInput {
-  categories: Record<string, NotificationChannelUpdate>;
+  categories?: Record<string, NotificationChannelUpdate>;
+  /**
+   * Followed discussion categories to change, keyed by categoryID. Turning a
+   * follow off always works; turning one on needs access to the category.
+   */
+  categoryFollows?: Record<string, NotificationChannelUpdate>;
 }
 
 export interface AlertCreateInput {

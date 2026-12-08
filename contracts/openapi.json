@@ -8056,7 +8056,11 @@
                       "properties": {
                         "categories": {
                           "type": "object",
-                          "description": "Push + email toggle per category. 12 categories: account, activity, announcement, channel, chat, directMessage, discussion, event, mention, myReaction, photoTag, reaction. `email` is `null` for reaction/myReaction (not supported)."
+                          "description": "Push + email toggle per category. 17 categories: account, activity, announcement, callChat, channel, chapterChat, chat, directMessage, discussion, event, eventChat, followedCategory, mention, myReaction, photoTag, reaction, tripChat. `followedCategory` is the master switch over the discussion categories you follow. `email` is `null` for reaction/myReaction (not supported). A chat category you never set follows your stored channel setting (chapterChat, eventChat, tripChat, callChat). `eventChat` covers event and meetup chats."
+                        },
+                        "categoryFollows": {
+                          "type": "object",
+                          "description": "The discussion categories you follow: `{ categoryID, email, push }` each. A new discussion in one of them (or in one of its subcategories) is emailed and/or pushed to you, when the `followedCategory` switch is on too."
                         }
                       }
                     }
@@ -8083,7 +8087,7 @@
         ]
       },
       "patch": {
-        "description": "Update any subset of your notification preferences. Send only the categories/channels you want to change — the rest stay as-is. Email is rejected for `reaction` / `myReaction` (not supported).",
+        "description": "Update any subset of your notification preferences. Send only the categories/channels you want to change — the rest stay as-is. Email is rejected for `reaction` / `myReaction` (not supported).\n\n`categoryFollows` follows or unfollows discussion categories: `{ <categoryID>: { email?, push? } }`, at most 20 per request. A category you did not follow before starts with both off, so send both halves to follow it. Both off is the same as not following. DC BLACK categories need DC BLACK access.",
         "operationId": "patch_notifications",
         "responses": {
           "200": {
@@ -8124,12 +8128,13 @@
                   "categories": {
                     "type": "object",
                     "description": "Per-category push/email toggles. Pass only the categories + channels you want to change."
+                  },
+                  "categoryFollows": {
+                    "type": "object",
+                    "description": "Followed discussion categories to change: `{ <categoryID>: { email?, push? } }`."
                   }
                 },
-                "type": "object",
-                "required": [
-                  "categories"
-                ]
+                "type": "object"
               }
             }
           },

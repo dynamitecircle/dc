@@ -15,6 +15,22 @@ the public Python API surface (`dc.DC`, `dc.DCError`, `dc.Result`,
 
 ---
 
+## [2.7.1] - 2026-12-08
+
+### Added
+- Tracks Member API 2.7.1. `notifications` returns `categoryFollows`, the
+  discussion categories you follow (`{ categoryID, email, push }` each), and
+  the per-category toggles cover five new categories: `chapterChat`,
+  `eventChat` (events and meetups), `tripChat`, `callChat` and
+  `followedCategory`.
+- `notifications-update` / `notifications.update()` accept
+  `categoryFollows: { <categoryID>: { email?, push? } }`. Turning a follow off
+  always works, even for a category that was archived or that you can no
+  longer see; turning one on needs access to the category. TypeScript:
+  `NotificationsUpdateInput.categories` is now optional and
+  `categoryFollows` is new. Python: pass it through `fields` when importing
+  the client; the CLI flags still cover categories only.
+
 ## [2.6.1] - 2026-10-12
 
 ### Changed

@@ -2719,8 +2719,9 @@ class DC(Runtime):
     @skill_command(name="notifications-update",
                    help="Update notification preferences. Examples: "
                         "--cat-announcement-email false / --cat-reaction-push true. "
-                        "Categories: account, activity, announcement, channel, chat, "
-                        "directMessage, discussion, event, mention, myReaction, photoTag, reaction. "
+                        "Categories: account, activity, announcement, callChat, channel, chapterChat, chat, "
+                        "directMessage, discussion, event, eventChat, followedCategory, mention, myReaction, "
+                        "photoTag, reaction, tripChat. "
                         "Channels: push, email (email not supported for reaction/myReaction). "
                         "For the Friday email digest, use `locator-settings-update` instead.",
                    parser=_DCCore._parse_notifications_patch,
