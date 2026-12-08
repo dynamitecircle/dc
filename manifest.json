@@ -35,7 +35,7 @@
   "compatibility": {
     "platforms": ["darwin", "linux", "win32"],
     "runtimes": {
-      "python": ">=3.9"
+      "python": ">=3.10"
     }
   },
   "user_config": {

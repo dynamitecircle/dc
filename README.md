@@ -26,7 +26,7 @@ Never used Claude Code, Codex, or git? Here's the 5-minute path from zero to "Cl
 
 You need three free things on your computer:
 
-- **Python 3.9+** — the language this client is written in. [Download here](https://www.python.org/downloads/) (Mac/Windows/Linux installers; check **"Add Python to PATH"** on Windows).
+- **Python 3.10+** — the language this client is written in. [Download here](https://www.python.org/downloads/) (Mac/Windows/Linux installers; check **"Add Python to PATH"** on Windows).
 - **Git** — the tool that downloads code from GitHub. [Download here](https://git-scm.com/downloads).
 - **An AI assistant** — pick one:
   - **[Claude Code](https://claude.com/product/claude-code)** ← *recommended* — this repo is built around it
@@ -524,7 +524,7 @@ Headers on every response: `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-Rate
 
 ## Platform support
 
-Tested on macOS, Linux, and Windows 10/11. Python 3.9+ required (uses `pathlib`, `Path.replace`, `inspect.signature`, `contextvars`, `urllib`).
+Tested on macOS, Linux, and Windows 10/11. Python 3.10+ required (uses `pathlib`, `Path.replace`, `inspect.signature`, `contextvars`, `urllib`).
 
 ### Windows notes
 

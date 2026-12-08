@@ -17,6 +17,11 @@ the public Python API surface (`dc.DC`, `dc.DCError`, `dc.Result`,
 
 ## [2.7.1] - 2026-12-08
 
+### Changed
+- **Python 3.10 or newer is now required** (was 3.9). Python 3.9 reached end
+  of life in October 2025, and CI runners no longer provide it. Python 3.9
+  users stay on 2.6.1, which keeps working against the API.
+
 ### Added
 - Tracks Member API 2.7.1. `notifications` returns `categoryFollows`, the
   discussion categories you follow (`{ categoryID, email, push }` each), and
