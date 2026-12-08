@@ -8059,8 +8059,27 @@
                           "description": "Push + email toggle per category. 17 categories: account, activity, announcement, callChat, channel, chapterChat, chat, directMessage, discussion, event, eventChat, followedCategory, mention, myReaction, photoTag, reaction, tripChat. `followedCategory` is the master switch over the discussion categories you follow. `email` is `null` for reaction/myReaction (not supported). A chat category you never set follows your stored channel setting (chapterChat, eventChat, tripChat, callChat). `eventChat` covers event and meetup chats."
                         },
                         "categoryFollows": {
-                          "type": "object",
-                          "description": "The discussion categories you follow: `{ categoryID, email, push }` each. A new discussion in one of them (or in one of its subcategories) is emailed and/or pushed to you, when the `followedCategory` switch is on too."
+                          "type": "array",
+                          "description": "The discussion categories you follow: `{ categoryID, email, push }` each. A new discussion in one of them (or in one of its subcategories) is emailed and/or pushed to you, when the `followedCategory` switch is on too.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "categoryID": {
+                                "type": "string"
+                              },
+                              "email": {
+                                "type": "boolean"
+                              },
+                              "push": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "categoryID",
+                              "email",
+                              "push"
+                            ]
+                          }
                         }
                       }
                     }

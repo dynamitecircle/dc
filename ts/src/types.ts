@@ -225,14 +225,17 @@ export type NotificationChannelUpdate = {
   push?: boolean;
 };
 
-export interface NotificationsUpdateInput {
-  categories?: Record<string, NotificationChannelUpdate>;
-  /**
-   * Followed discussion categories to change, keyed by categoryID. Turning a
-   * follow off always works; turning one on needs access to the category.
-   */
-  categoryFollows?: Record<string, NotificationChannelUpdate>;
-}
+type NotificationCategoriesUpdate = Record<string, NotificationChannelUpdate>;
+
+/**
+ * At least one of `categories` or `categoryFollows` (the server answers
+ * `400 empty_patch` to an empty update). `categoryFollows` is keyed by
+ * categoryID: turning a follow off always works; turning one on needs access
+ * to the category.
+ */
+export type NotificationsUpdateInput =
+  | { categories: NotificationCategoriesUpdate; categoryFollows?: NotificationCategoriesUpdate }
+  | { categories?: NotificationCategoriesUpdate; categoryFollows: NotificationCategoriesUpdate };
 
 export interface AlertCreateInput {
   description: string;
