@@ -73,12 +73,12 @@ class ScheduleItemModal(ModalScreen[Optional[str]]):
             who = ("🎤 " + people) if people else ""
             kind = str(o.get("type") or "").title()
         else:
-            when = "%s  %s–%s" % (_day_label(str(o.get("date") or "")), _hhmm(o.get("startTime")), _hhmm(o.get("endTime")))
+            when = ("%s  %s" % (_day_label(str(o.get("date") or "")), _meetup_time(o))).strip()
             venue = o.get("venue") if isinstance(o.get("venue"), dict) else {}
             where = ", ".join(x for x in (venue.get("name"), venue.get("address")) if x) or plain(o.get("venueDetails") or "")
             host = o.get("host") if isinstance(o.get("host"), dict) else {}
             who = ("👤 hosted by %s" % host.get("displayName")) if host.get("displayName") else ""
-            kind = "Meetup · %s/%s seats" % (o.get("rsvpCount", "?"), o.get("maxSeats", "?"))
+            kind = "Meetup · %s" % (("%s seats" if o.get("maxSeats") else "%s going") % _seats(o))
         lines.append("🕒 %s%s" % (when, ("  [dim]%s[/dim]" % esc(self._tz)) if self._tz else ""))
         if where:
             lines.append("📍 %s" % esc(where))
@@ -259,7 +259,7 @@ class EventsScreen(ListDetailScreen):
 
     def select_key(self, key: str) -> None:
         """Deep-link to an event: switch to the tab that holds it first."""
-        cached = self.app.data.cached("events", limit=50)  # type: ignore[attr-defined]
+        cached = self.app.data.cached("events", limit=100)  # type: ignore[attr-defined]
         if cached is not None:
             for e in items_of(cached):
                 if str(e.get("eventID")) == key:
@@ -567,7 +567,9 @@ class EventsScreen(ListDetailScreen):
         for s in sessions:
             entries.append((str(s.get("startAt") or s.get("date") or ""), "session", str(s.get("sessionID")), s))
         for m in meetups:
-            entries.append(("%sT%s" % (m.get("date") or "", m.get("startTime") or ""), "meetup", str(m.get("meetupID")), m))
+            # no date yet → first, under "Date TBD", as the API and the web order them
+            when = "%sT%s" % (m["date"], m.get("startTime") or "") if m.get("date") else ""
+            entries.append((when, "meetup", str(m.get("meetupID")), m))
         entries.sort(key=lambda e: e[0])
         if tab == "agenda":
             entries = [e for e in entries if (e[1] == "session" and e[2] in bookmarked) or (e[1] == "meetup" and e[2] in joined)]
@@ -589,9 +591,9 @@ class EventsScreen(ListDetailScreen):
                 rows.append(("session:" + ident, [what, Text(mark, style="bold #FF4921"), where, time]))
             else:
                 mark = "✓" if ident in joined else ""
-                time = "%s–%s" % (_hhmm(obj.get("startTime")), _hhmm(obj.get("endTime")))
+                time = _meetup_time(obj)
                 host = obj.get("host") if isinstance(obj.get("host"), dict) else {}
-                seats = "%s/%s" % (obj.get("rsvpCount", "?"), obj.get("maxSeats", "?"))
+                seats = _seats(obj)
                 what = "%s  · %s · %s" % (obj.get("title") or "", host.get("displayName") or "meetup", seats)
                 venue = obj.get("venue") if isinstance(obj.get("venue"), dict) else {}
                 where = venue.get("name") or plain(obj.get("venueDetails") or "") or ""
@@ -687,6 +689,9 @@ class EventsScreen(ListDetailScreen):
         self.mutate("event-rsvp", item.get("eventID"), status=status, ok_text="RSVP %s: %s" % (status, item.get("name")))
 
     def after_mutation(self, fetched: Fetched, ok_text: str) -> None:
+        if str(fetched.error or "").startswith("event_full"):      # capped free events (maxAttendees)
+            self.notify("This event is full, every seat is taken.", severity="warning", timeout=6)
+            return
         super().after_mutation(fetched, ok_text)
         if fetched.ok and self.list_tab == "calls":
             self.refresh_data(force=True)
@@ -697,4 +702,15 @@ def _day_label(day: str) -> str:
         d = date.fromisoformat(day[:10])
         return d.strftime("%A %b %-d")
     except ValueError:
-        return day or "undated"
+        return day or "Date TBD"
+
+
+def _meetup_time(meetup: dict) -> str:
+    """"15:00–17:00", or just the start, or "" while the time is undecided."""
+    return "–".join(x for x in (_hhmm(meetup.get("startTime")), _hhmm(meetup.get("endTime"))) if x) if meetup.get("startTime") else ""
+
+
+def _seats(meetup: dict) -> str:
+    """"7/12", or "7" when the meetup has no seat limit."""
+    going = str(meetup.get("rsvpCount") or 0)
+    return "%s/%s" % (going, meetup["maxSeats"]) if meetup.get("maxSeats") else going

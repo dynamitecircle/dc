@@ -677,10 +677,20 @@ class ListDetailScreen(DCScreen):
         self.app.call_from_thread(self.app.refresh_status)  # type: ignore[attr-defined]
 
     def _detail_loaded(self, item: dict, data: Any, tab: str) -> None:
-        if item is not self._detail_item or tab != self.detail_tab:
+        if not self._is_open(item) or tab != self.detail_tab:
             return
         self._detail_data = data
         self._paint_detail()
+
+    def _is_open(self, item: dict) -> bool:
+        """Is this the item the detail shows? Compared by key: a list refresh that lands
+        while the detail loads swaps the open item for its fresh row, a new object."""
+        if item is self._detail_item:
+            return True
+        if self._detail_item is None:
+            return False
+        key = self.row_key(item, -1)
+        return key != "-1" and key == self.row_key(self._detail_item, -1)
 
     def _paint_detail(self) -> None:
         item = self._detail_item

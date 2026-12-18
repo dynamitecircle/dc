@@ -449,3 +449,99 @@ def test_an_open_room_stays_open_when_fresh_rows_arrive(tmp_path):
             await settle(pilot, 0.3)
             assert not table.display and scr.query_one("#detail-inline").region.height > 5
     run(go())
+
+
+def test_me_reads_the_current_settings_payloads(tmp_path):
+    """API 2.5+ shapes: interests keyed by slug, alerts with two digest flags, chat
+    categories, a null channel (not supported) and the followed categories."""
+    async def go():
+        app, _ = make_app(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await settle(pilot, 1.0)
+            await press(pilot, "7"); await settle(pilot, 1.5)
+            cards = {p.id: p for p in app.screen.query(Panel)}
+            text = {pid: "\n".join(str(o.prompt) for o in p.list._options) for pid, p in cards.items()}
+            assert "SaaS" in text["me-interests"] and "Ecommerce" not in text["me-interests"]
+            assert "1 of 2" in str(cards["me-interests"].border_subtitle)
+            assert "daily + weekly" in text["me-alerts"]
+            assert "Event and meetup chats" in text["me-notifications"]
+            toggles = [t[2]["categories"] for t in cards["me-notifications"].targets if t]
+            assert {"reaction": {"push": False}} in toggles
+            assert not any("email" in c.get("reaction", {}) for c in toggles)
+            assert "2 discussion categories: 2 by push, 1 by email" in text["me-notifications"]
+    run(go())
+
+
+def test_undated_meetups_come_first_as_date_tbd(tmp_path):
+    async def go():
+        app, fake = make_app(tmp_path)
+        dated = fake.event_meetups("e-dcbkk")["meetups"][0]
+        fake.event_meetups = lambda event_id: {"timezone": "Asia/Bangkok", "meetups": [
+            dated, {"meetupID": "mu0", "title": "Padel", "date": None, "startTime": None, "endTime": None, "maxSeats": None, "rsvpCount": 3}]}
+        async with app.run_test(size=(140, 40)) as pilot:
+            await settle(pilot, 1.0)
+            await press(pilot, "4"); await settle(pilot, 1.5)
+            scr = app.screen
+            item = next(e for e in scr.items if e["eventID"] == "e-dcbkk")
+            table = scr._render_schedule(item, {"meetups": app.data.fetch("event-meetups", "e-dcbkk")}, "meetups")
+            keys = [key for key, _ in table.rows]
+            assert keys == ["day:", "meetup:mu0", "day:2026-10-20", "meetup:mu1"]
+            cells = dict(table.rows)
+            assert str(cells["day:"][0]) == "Date TBD"
+            assert cells["meetup:mu0"][0].endswith("· 3") and cells["meetup:mu0"][3] == ""
+            assert cells["meetup:mu1"][3] == "15:00–17:00"
+    run(go())
+
+
+def test_event_deep_link_opens_the_tab_that_holds_it(tmp_path):
+    async def go():
+        app, _ = make_app(tmp_path)
+        async with app.run_test(size=(140, 40)) as pilot:
+            await settle(pilot, 1.0)
+            await press(pilot, "4"); await settle(pilot, 1.5)
+            assert app.screen.list_tab == "global"
+            app.open_in_section("events", "e-junto"); await settle(pilot, 2.0)
+            assert app.screen.list_tab == "local"
+            assert (app.screen.selected() or {}).get("eventID") == "e-junto"
+    run(go())
+
+
+def test_full_event_says_so(tmp_path):
+    from dc_tui.data import Fetched
+
+    async def go():
+        app, _ = make_app(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await settle(pilot, 1.0)
+            await press(pilot, "4"); await settle(pilot, 1.5)
+            said = []
+            app.screen.notify = lambda message, **kw: said.append(message)
+            app.screen.after_mutation(Fetched("event-rsvp", None, from_cache=False, stale=False, age=0.0,
+                                              error="event_full: no seats", fetched_at=0.0), "ok")
+            assert said == ["This event is full, every seat is taken."]
+    run(go())
+
+
+def test_messages_show_when_the_list_refresh_lands_first(tmp_path):
+    """After Mute the list and the open room reload together. When the list wins, the
+    open room becomes a new object; its messages must still replace "loading…"."""
+    import threading
+
+    async def go():
+        app, fake = make_app(tmp_path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await settle(pilot, 1.0)
+            await press(pilot, "2"); await settle(pilot, 1.5)
+            scr = app.screen
+            table = scr.query_one("#list", DataTable); table.focus(); table.move_cursor(row=2); await settle(pilot, 0.3)
+            await press(pilot, "enter"); await settle(pilot, 1.5)
+            before, gate, answer = scr._detail_item, threading.Event(), fake.room_messages
+            fake.room_messages = lambda *a, **k: (gate.wait(20), answer(*a, **k))[1]
+            try:
+                await pilot.click("#act-pane-1"); await settle(pilot, 1.5)
+                assert scr._detail_item is not before                 # the refresh landed, messages still pending
+            finally:
+                gate.set()
+            await settle(pilot, 1.5)
+            assert "Hi all" in str(scr.query_one("#detail-body-pane").render())
+    run(go())

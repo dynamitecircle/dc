@@ -154,7 +154,8 @@ class MeScreen(DCScreen):
 
     def _notifications(self, f: Fetched):
         n = dict_of(f).get("notifications")
-        cats = (n or {}).get("categories") if isinstance(n, dict) else {}
+        n = n if isinstance(n, dict) else {}
+        cats = n.get("categories") if isinstance(n.get("categories"), dict) else {}
         lines: List[Any] = []
         count = 0
         for name, chans in sorted((cats or {}).items()):
@@ -162,24 +163,31 @@ class MeScreen(DCScreen):
                 continue
             count += 1
             for chan in ("push", "email"):
-                if chan not in chans:
-                    continue                 # e.g. reactions have no email channel
+                if chans.get(chan) is None:
+                    continue                 # reactions have no email channel: the API sends null
                 on = bool(chans[chan])
                 label = "%s %s" % (_category_label(name), chan)
                 lines.append((_toggle_row(on, _category_label(name), chan),
                               ("toggle", "notifications-update", {"categories": {name: {chan: not on}}}, label)))
+        # the API identifies followed categories by number only, so they are counted, not listed
+        follows = [c for c in (n.get("categoryFollows") or []) if isinstance(c, dict)] if isinstance(n.get("categoryFollows"), list) else []
+        if follows:
+            lines.append("[dim]You follow %s: %d by push, %d by email. Change them on the web.[/dim]" % (
+                "1 discussion category" if len(follows) == 1 else "%d discussion categories" % len(follows),
+                sum(1 for c in follows if c.get("push")), sum(1 for c in follows if c.get("email"))))
         return lines or ["[dim]no preferences returned[/dim]"], self._flag(f, "Enter turns one on or off")
 
     def _alerts(self, f: Fetched):
         alerts = [a for a in (dict_of(f).get("alerts") or items_of(f)) if isinstance(a, dict)]
         lines = ["%s [b]%s[/b]  [dim]%s · %s[/dim]" % ("●" if a.get("active") else "○", esc(a.get("name") or ""),
-                                                     a.get("frequency") or "", esc(trunc(plain(a.get("description")), 60)))
+                                                     _alert_cadence(a), esc(trunc(plain(a.get("description")), 60)))
                  for a in alerts[:10]]
         return lines or ["[dim]no alerts — saved searches that email you a digest[/dim]"], self._flag(f, plural(len(alerts), "alert"))
 
     def _interests(self, f: Fetched):
-        tags = [t for t in (dict_of(f).get("tags") or []) if isinstance(t, dict)]
-        on = [t.get("name") for t in tags if t.get("subscribed")]
+        raw = dict_of(f).get("tags") or {}                # {slug: {name, subscribed, …}}
+        tags = [dict(t, name=t.get("name") or slug) for slug, t in raw.items() if isinstance(t, dict)] if isinstance(raw, dict) else []
+        on = sorted((t["name"] for t in tags if t.get("subscribed")), key=lambda name: str(name).lower())
         lines = [esc(", ".join(str(x) for x in on if x)) if on else "[dim]no interests subscribed[/dim]"]
         return lines, self._flag(f, "%d of %d" % (len(on), len(tags)))
 
@@ -220,7 +228,14 @@ def _toggle_row(on: bool, label: str, extra: str = "") -> str:
 
 _CATEGORY_LABELS = {"directMessage": "Direct messages", "myReaction": "Reactions to my posts", "photoTag": "Photo tags",
                     "announcement": "Announcements", "mention": "Mentions", "reaction": "Reactions", "channel": "Channels",
-                    "chat": "Chats", "discussion": "Discussions", "event": "Events", "activity": "Activity", "account": "Account"}
+                    "chat": "Chats", "chapterChat": "Chapter chats", "eventChat": "Event and meetup chats",
+                    "tripChat": "Trip chats", "callChat": "Live call chats", "followedCategory": "Discussion categories I follow",
+                    "discussion": "Discussions", "event": "Events", "activity": "Activity", "account": "Account"}
+
+
+def _alert_cadence(alert: dict) -> str:
+    """An alert's digests: "daily", "weekly", "daily + weekly" or "no digest"."""
+    return " + ".join(label for key, label in (("notifyDaily", "daily"), ("notifyWeekly", "weekly")) if alert.get(key)) or "no digest"
 
 
 def _category_label(name: str) -> str:

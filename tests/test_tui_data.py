@@ -249,7 +249,7 @@ def test_events_time_and_day_helpers():
     assert _hhmm("14:05") == "14:05"
     assert _hhmm(None) == ""
     assert _day_label("2026-10-22") == "Thursday Oct 22"
-    assert _day_label("") == "undated"
+    assert _day_label("") == "Date TBD"
 
 
 def test_people_flatten_search_hit():
