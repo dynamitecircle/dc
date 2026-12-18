@@ -86,14 +86,14 @@ class FakeDC:
         return _env([{"tripID": "rt1", "location": _LOC("Porto", "PT"), "startDate": "2026-11-20", "endDate": "2026-11-24",
                       "member": _M("7", "Nathan Rose")}])
 
-    def dcer_events(self, user_id):
+    def member_events(self, user_id):
         return {"upcoming": [{"eventID": "e9", "name": "DCBKK 2027", "startDate": "2027-03-01", "endDate": "2027-03-04",
                               "isDateConfirmed": True, "city": {"name": "Bangkok"}}],
                 "pastEvents": [], "pastMeetups": [], "alsoAttended": ["DCBKK 2014"]}
 
-    def dcer(self, user_id):
-        return {"profile": {"userID": user_id, "displayName": "Alex Harling", "userName": "AlexHarling", "headline": "Community",
-                            "businessName": "Dynamite Circle"}}
+    def member(self, user_id):
+        return {"userID": user_id, "displayName": "Alex Harling", "userName": "AlexHarling", "headline": "Community",
+                "businessName": "Dynamite Circle"}
 
     def trip(self, trip_id):
         return {"trip": {"tripID": trip_id, "discovery": {"people": [{"profile": _M("3", "Ana Silva"), "whyToMeet": "Runs a SaaS in Lisbon"}],
@@ -254,16 +254,18 @@ class FakeDC:
 
     # me
     def notifications(self):
-        return {"notifications": {"categories": {"announcement": {"push": True, "email": True}, "chat": {"push": True, "email": False}}}}
+        return {"notifications": {"categories": {"announcement": {"push": True, "email": True}, "chat": {"push": True, "email": False},
+                                                 "eventChat": {"push": True, "email": False}, "reaction": {"push": True, "email": None}},
+                                  "categoryFollows": [{"categoryID": "8", "push": True, "email": False}, {"categoryID": "9", "push": True, "email": True}]}}
 
     def notifications_update(self, fields):
         self._log("notifications-update", fields); return {"ok": True}
 
     def alerts(self):
-        return {"alerts": [{"alertID": "a1", "name": "Japan", "description": "Anyone talking about Japan", "frequency": "daily", "active": True}]}
+        return {"alerts": [{"alertID": "a1", "name": "Japan", "description": "Anyone talking about Japan", "notifyDaily": True, "notifyWeekly": True, "active": True}]}
 
     def interests(self):
-        return {"tags": [{"name": "saas", "subscribed": True}, {"name": "ecommerce", "subscribed": False}]}
+        return {"tags": {"saas": {"name": "SaaS", "subscribed": True}, "ecommerce": {"name": "Ecommerce", "subscribed": False}}}
 
     def calendar(self):
         return {"calendar": {"feed": {"webcalURL": "webcal://x"}, "toggles": {"includeMyTickets": True, "includeMyTrips": False}}}

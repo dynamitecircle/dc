@@ -90,7 +90,7 @@ class ProfileScreen(DCScreen):
     def _load(self, force: bool) -> None:
         data = self.app.data  # type: ignore[attr-defined]
         user_id = self._member.get("userID")
-        full = data.fetch("dcer", user_id, force=force) if user_id and hasattr(data.dc, "dcer") else None
+        full = data.fetch("member", user_id, force=force) if user_id and hasattr(data.dc, "member") else None
         follows = data.fetch("follows-profiles", force=force)
         self.app.call_from_thread(self._loaded, user_id, full, follows)
 
@@ -174,7 +174,7 @@ class ProfileScreen(DCScreen):
     def _load_tab(self, tab: str, user_id: str, page: int = 1) -> None:
         data = self.app.data  # type: ignore[attr-defined]
         if tab == "events":
-            fetched = data.fetch("dcer-events", user_id)          # what they attend, as the web's Events tab
+            fetched = data.fetch("member-events", user_id)          # what they attend, as the web's Events tab
         else:
             fetched = data.fetch(self._SEARCH[tab], "", user_id=user_id, limit=100, page=page)
         self.app.call_from_thread(self._tab_loaded, tab, user_id, fetched, page)

@@ -83,7 +83,7 @@ def test_table_lists_ids_names_types():
 ])
 def test_api_errors_map_to_exit_codes(stub, capsys, error, expected):
     stub["/profiles/"] = {"ok": False, "error": error, "message": "nope"}
-    code, out, err = run(capsys, "dcer", "123")
+    code, out, err = run(capsys, "member", "123")
     assert code == expected and error in err and out == ""
 
 
@@ -93,7 +93,7 @@ def test_network_error_exit_code(stub, capsys):
 
 
 def test_missing_argument_is_a_usage_error_not_a_crash(stub, capsys):
-    code, _, err = run(capsys, "dcer")
+    code, _, err = run(capsys, "member")
     assert code == dc.EXIT_USAGE and "user_id" in err
 
 
@@ -102,3 +102,15 @@ def test_missing_api_key_is_an_auth_error(monkeypatch, capsys):
     monkeypatch.setattr(dc, "_load_dotenv", lambda *a, **k: None, raising=False)
     err = dc.DCError("Missing required environment variable: DC_API_KEY\nRun: …")
     assert dc.exit_code_for(err) == dc.EXIT_AUTH
+
+
+def test_setup_and_self_test_name_the_env_file(monkeypatch, tmp_path):
+    """Both report where the key lives; the path belongs to the runtime, not the core."""
+    monkeypatch.setenv("DC_API_KEY", "dk_1_test")
+    client = dc.DC()
+    client.env_path = tmp_path / ".env.dc"
+    client._core._get = lambda *a, **k: {"userID": "1", "displayName": "Test DCer"}
+    assert client._core.setup("dk_1_test")["envFile"] == str(tmp_path / ".env.dc")
+    result = client._core.self_test()
+    assert result["ok"] is True
+    assert str(tmp_path) in result["checks"][0]["message"]

@@ -8,14 +8,14 @@
 # `dynamitecircle`.
 
 [build-system]
-requires = ["hatchling>=1.21"]
+requires = ["hatchling>=1.21,<1.32"]
 build-backend = "hatchling.build"
 
 [project]
 name = "dynamitecircle"
 description = "Official Python client for the public Dynamite Circle Member API. CLI, library, Agent Skill, and MCP server in one file."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 license = { file = "LICENSE" }
 authors = [
   { name = "Dynamite Circle", email = "team@dynamitecircle.com" },
@@ -27,7 +27,6 @@ classifiers = [
   "License :: OSI Approved :: MIT License",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
-  "Programming Language :: Python :: 3.9",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
@@ -48,7 +47,7 @@ dynamic = ["version"]
 mcp = ["mcp>=0.9.0"]
 # `pip install dynamitecircle[tui]` enables `dc tui` — the interactive
 # terminal app (the `dc_tui` package ships in the wheel; Textual is the only
-# extra dependency). Textual 8.x supports Python 3.9+, same floor as the client.
+# extra dependency). Tested up to Textual 8.2.
 tui = ["textual>=6.0"]
 # `pip install dynamitecircle[test]` for the offline test suite (dev only —
 # tests/ is excluded from the wheel + sdist).

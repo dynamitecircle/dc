@@ -98,8 +98,8 @@ class FollowingScreen(ListDetailScreen):
 
     def fetch_detail(self, item: dict, force: bool) -> Any:
         data = self.app.data  # type: ignore[attr-defined]
-        if self.list_tab == "people" and item.get("userID") and hasattr(data.dc, "dcer"):
-            return data.fetch("dcer", item.get("userID"), force=force)     # the full profile, always
+        if self.list_tab == "people" and item.get("userID") and hasattr(data.dc, "member"):
+            return data.fetch("member", item.get("userID"), force=force)     # the full profile, always
         return None
 
     def render_detail(self, item: dict, data: Any) -> List[str]:

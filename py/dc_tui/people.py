@@ -151,8 +151,8 @@ class PeopleScreen(ListDetailScreen):
 
     def fetch_detail(self, item: dict, force: bool) -> Any:
         dc = self.app.data.dc  # type: ignore[attr-defined]
-        if hasattr(dc, "dcer"):
-            return self.app.data.fetch("dcer", item.get("userID"), force=force)  # type: ignore[attr-defined]
+        if hasattr(dc, "member"):
+            return self.app.data.fetch("member", item.get("userID"), force=force)  # type: ignore[attr-defined]
         return None
 
     def render_detail(self, item: dict, data: Any) -> List[str]:

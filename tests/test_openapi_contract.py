@@ -75,3 +75,36 @@ def test_operation_map_write_classification_matches_python_annotations():
             f"HTTP {item['method']} write={should_write}, "
             f"_WRITE_COMMANDS says {command in dc._WRITE_COMMANDS}"
         )
+
+
+def test_notifications_get_category_follows_is_a_list():
+    """GET /notifications returns categoryFollows as a list of
+    { categoryID, email, push } (an empty list when nothing is followed);
+    PATCH takes it keyed by categoryID. Pinning GET as an object made
+    response validators reject every real response."""
+    import json
+    from pathlib import Path
+
+    spec = json.loads((Path(__file__).resolve().parents[1] / "contracts" / "openapi.json").read_text())
+
+    def find(o):
+        if isinstance(o, dict):
+            props = o.get("properties")
+            if isinstance(props, dict) and "categoryFollows" in props:
+                return props["categoryFollows"]
+            for v in o.values():
+                r = find(v)
+                if r is not None:
+                    return r
+        elif isinstance(o, list):
+            for v in o:
+                r = find(v)
+                if r is not None:
+                    return r
+        return None
+
+    get_follows = find(spec["paths"]["/notifications"]["get"])
+    assert get_follows["type"] == "array"
+    assert set(get_follows["items"]["required"]) == {"categoryID", "email", "push"}
+    patch_follows = find(spec["paths"]["/notifications"]["patch"])
+    assert patch_follows["type"] == "object"

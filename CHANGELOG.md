@@ -23,10 +23,62 @@ the public Python API surface (`dc.DC`, `dc.DCError`, `dc.Result`,
 - **`dc doctor`** — one-line checks for the API key, connection, rate limits, Python and the optional extras.
 - **`dc setup claude|codex|gemini [--apply]`** — register the `dc` MCP server with an AI agent.
 - **`dc open [page|url]`** and **`dc watch [--every SECONDS]`**.
-- **`dc tui`** — the interactive terminal app (`pip install 'dynamitecircle[tui]'`), plus `dcer`, `dcer-events`, `room-read`, `room-unread`, `trips-recent` and author-scoped search with an empty query (`--user-id`).
+- **`dc tui`** — the interactive terminal app (`pip install 'dynamitecircle[tui]'`), covering inbox, events, Locator, trips, profiles, search and your settings.
 
 ### Fixed
 - A missing positional argument is a usage error (exit 2), not a Python traceback.
+- `rooms --type` lists the type names the API uses (`dm`, `quick-question`); the older `direct` and `activity` still work.
+
+### Changed
+- Tracks Member API 2.7.7. Free events can cap attendance: a new `yes` on a full event returns `event_full` and a new `maybe` on a capped event returns `maybe_disabled`. `event-meetups` lists unscheduled meetups first, and `profile-match` puts DCers based in a chapter city named in the query first.
+
+## [2.7.1] - 2026-12-08
+
+### Changed
+- **Python 3.10 or newer is now required** (was 3.9). Python 3.9 reached end
+  of life in October 2025, and CI runners no longer provide it. Python 3.9
+  users stay on 2.6.1, which keeps working against the API.
+
+### Added
+- Tracks Member API 2.7.1. `notifications` returns `categoryFollows`, the
+  discussion categories you follow (`{ categoryID, email, push }` each), and
+  the per-category toggles cover five new categories: `chapterChat`,
+  `eventChat` (events and meetups), `tripChat`, `callChat` and
+  `followedCategory`.
+- `notifications-update` / `notifications.update()` accept
+  `categoryFollows: { <categoryID>: { email?, push? } }`. Turning a follow off
+  always works, even for a category that was archived or that you can no
+  longer see; turning one on needs access to the category. TypeScript:
+  `NotificationsUpdateInput.categories` is now optional and
+  `categoryFollows` is new. Python: pass it through `fields` when importing
+  the client; the CLI flags still cover categories only.
+
+## [2.6.1] - 2026-10-12
+
+### Changed
+- Tracks Member API 2.6.1. The API now requires a `User-Agent` header on every
+  request (`400 user_agent_required` without one) and refuses the official
+  clients below 2.0.0 (`426 client_upgrade_required`, with the upgrade command
+  in `hint`). Both clients already send `dc-py/<version>` / `dc-ts/<version>`,
+  so nothing changes for 2.x users — this release keeps the version in lockstep
+  so 2.6.x clients are not warned as a minor behind.
+- Pinned contract (`contracts/openapi.json`) picks up the new authentication
+  wording.
+
+## [2.5.1] - 2026-10-11
+
+### Added
+- **`member`** / **`member-events`** — another DCer's public profile and the events they attend: `dc member <userID>`, `dc member-events <userID>`. TS: `client.profiles.get(userID)`, `client.profiles.events(userID)`.
+- **`trips-recent`** — recently added community trips (Locator › New Trips): `dc trips-recent [--limit N]`. TS: `client.trips.recent({ limit })`.
+- **`room-read`** / **`room-unread`** — mark a room read (clears the badge, drops it from `inbox`) or unread again. TS: `client.rooms.read(roomID)`, `client.rooms.unread(roomID)`.
+- **`rooms --filter pinned|muted|archived`** — the app's Inbox filter chips, on both `rooms` and `rooms --type`. TS: `client.rooms.list({ filter })`, `client.rooms.inbox(type, { filter })`.
+- **`alerts`**, **`alerts-create`**, **`alerts-update`**, **`alerts-delete`** — saved searches that send a digest of matching new content. TS: `client.alerts.*`.
+- **`interests`** / **`interests-update`** — read and subscribe/unsubscribe interest tags. TS: `client.interests.*`.
+- TS: `AlertCreateInput`, `AlertUpdateInput`, `InterestsUpdateInput`, `RoomFilter`, `RoomListOptions` are now exported from the package root.
+
+### Changed
+- Realigned `DC_API_VERSION` to the deployed Member API contract **2.5.1**, and refreshed the pinned OpenAPI snapshot from the live API (every operation is now covered by a Python command and a TypeScript method).
+- Alerts use the API's delivery flags: `alerts-create --description … --notify-daily/--notify-weekly` (at least one), and `alerts-update --notify-daily/--notify-weekly`. The server names new alerts, so `alerts-create` no longer takes `--name`; `alerts-update --name` still renames.
 
 ## [v2.3.1] - 2026-07-14
 
@@ -1365,7 +1417,10 @@ Tag exists but no PyPI release. Replaced by 1.6.3.
 
 ---
 
-[Unreleased]: https://github.com/dynamitecircle/dc/compare/v2.3.1...HEAD
+[Unreleased]: https://github.com/dynamitecircle/dc/compare/v2.7.1...HEAD
+[2.7.1]: https://github.com/dynamitecircle/dc/compare/v2.6.1...v2.7.1
+[2.6.1]: https://github.com/dynamitecircle/dc/compare/v2.5.1...v2.6.1
+[2.5.1]: https://github.com/dynamitecircle/dc/compare/v2.3.1...v2.5.1
 [2.3.1]: https://github.com/dynamitecircle/dc/compare/v2.0.4...v2.3.1
 [2.0.4]: https://github.com/dynamitecircle/dc/compare/v2.0.1...v2.0.4
 [2.0.1]: https://github.com/dynamitecircle/dc/releases/tag/v2.0.1

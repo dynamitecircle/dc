@@ -194,8 +194,8 @@ class RoomsScreen(ListDetailScreen):
         room_id = item.get("roomID")
         out = {"room": data.fetch("room", room_id, force=force)}
         person = item.get("participant") if isinstance(item.get("participant"), dict) else None
-        if (self.detail_tab or "messages") == "info" and person and person.get("userID") and hasattr(data.dc, "dcer"):
-            out["person"] = data.fetch("dcer", person.get("userID"), force=force)
+        if (self.detail_tab or "messages") == "info" and person and person.get("userID") and hasattr(data.dc, "member"):
+            out["person"] = data.fetch("member", person.get("userID"), force=force)
         if (self.detail_tab or "messages") == "messages":
             self._opened.add(room_id)                    # the Messages tab itself is an explicit open
             out["messages"] = data.fetch("room-messages", room_id, limit=50, force=force)
