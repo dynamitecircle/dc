@@ -27,6 +27,7 @@ the public Python API surface (`dc.DC`, `dc.DCError`, `dc.Result`,
 
 ### Fixed
 - A missing positional argument is a usage error (exit 2), not a Python traceback.
+- `dc tui` and `dc doctor` report a Textual older than 6.0 instead of failing later.
 - `rooms --type` lists the type names the API uses (`dm`, `quick-question`); the older `direct` and `activity` still work.
 
 ### Changed

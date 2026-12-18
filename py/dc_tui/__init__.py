@@ -18,6 +18,23 @@ __all__ = ["run", "TUI_VERSION"]
 TUI_VERSION = "0.1.0"
 
 _MIN_PY = (3, 10)
+#: Same floor as the [tui] extra in pyproject.toml.
+_MIN_TEXTUAL = (6, 0)
+
+
+def textual_problem() -> str:
+    """Why Textual can't run the app ("" when it can): missing, or older than the floor.
+    Used by `dc tui` and `dc doctor`, so both give the same answer."""
+    fix = "pip install --upgrade 'dynamitecircle[tui]'"
+    try:
+        import textual
+    except ImportError:
+        return "Textual is not installed. Run: " + fix
+    version = str(getattr(textual, "__version__", ""))
+    found = tuple(int(n) for n in re.findall(r"\d+", version)[:2])
+    if found and found < _MIN_TEXTUAL:
+        return "Textual %s is too old, %d.%d or newer is needed. Run: %s" % (version, *_MIN_TEXTUAL, fix)
+    return ""
 
 
 def run(dc: Any, argv: Optional[Sequence[str]] = None) -> int:
@@ -27,10 +44,9 @@ def run(dc: Any, argv: Optional[Sequence[str]] = None) -> int:
         print(f"dc tui needs Python {_MIN_PY[0]}.{_MIN_PY[1]}+ (you have "
               f"{sys.version_info[0]}.{sys.version_info[1]}).", file=sys.stderr)
         return 1
-    try:
-        import textual  # noqa: F401  — the [tui] extra
-    except ImportError:
-        print("dc tui needs Textual. Run: pip install 'dynamitecircle[tui]'", file=sys.stderr)
+    problem = textual_problem()
+    if problem:
+        print("dc tui: " + problem, file=sys.stderr)
         return 1
 
     argv = list(argv or [])

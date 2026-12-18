@@ -199,6 +199,30 @@ def test_run_tui_prints_install_hint_without_textual(monkeypatch, capsys):
     assert "dynamitecircle[tui]" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("version,ok", [("1.0.0", False), ("5.9.1", False), ("6.0.0", True), ("8.2.8", True), ("10.0", True)])
+def test_old_textual_is_refused_by_tui_and_doctor(monkeypatch, capsys, version, ok):
+    import types
+    import dc
+    import dc_tui
+    monkeypatch.setitem(sys.modules, "textual", types.SimpleNamespace(__version__=version))
+    monkeypatch.setenv("DC_API_KEY", "")
+    assert (dc_tui.textual_problem() == "") is ok
+    dc.DC().run_doctor()
+    line = next(ln for ln in capsys.readouterr().out.splitlines() if "tui extra" in ln)
+    assert line.startswith("✓" if ok else "✗") and (ok or version in line)
+    if not ok:
+        assert dc_tui.run(dc.DC, []) == 1
+        assert "too old" in capsys.readouterr().err
+
+
+def test_textual_floor_matches_the_tui_extra():
+    import pathlib
+    import re
+    import dc_tui
+    text = (pathlib.Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+    assert re.search(r'"textual>=(\d+)\.(\d+)"', text).groups() == tuple(str(n) for n in dc_tui._MIN_TEXTUAL)
+
+
 def test_dc_main_routes_tui_subcommand(monkeypatch):
     import dc
     seen = {}

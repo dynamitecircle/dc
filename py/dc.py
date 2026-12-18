@@ -3645,11 +3645,11 @@ class DC(Runtime):
         line(True, "client", "dc %s" % DC_API_VERSION)
         line(_MCP_AVAILABLE, "mcp extra", "installed" if _MCP_AVAILABLE else "not installed — pip install 'dynamitecircle[mcp]' for --mcp")
         try:
-            import textual  # noqa: F401
-            tui = True
+            from dc_tui import textual_problem
+            problem = textual_problem()
         except ImportError:
-            tui = False
-        line(tui, "tui extra", "installed" if tui else "not installed — pip install 'dynamitecircle[tui]' for dc tui")
+            problem = "not installed — pip install 'dynamitecircle[tui]' for dc tui"
+        line(not problem, "tui extra", problem or "installed")
         return worst
 
     _OPEN_PAGES = {"inbox": "/inbox", "events": "/events", "locator": "/locator", "trips": "/locator/my-trips",
