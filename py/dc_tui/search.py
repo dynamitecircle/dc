@@ -41,10 +41,30 @@ class SearchScreen(ListDetailScreen):
 
     def populate(self) -> None:
         super().populate()
-        self.main_pane().mount(Input(placeholder="Search DC — people, rooms, messages, events, chapters…", id="search-query"), before=0)
+        self.main_pane().mount(Input(placeholder="Search DC — people, rooms, messages, events, chapters…", id="search-query",
+                                           select_on_focus=False), before=0)
 
     def focus_content(self) -> None:
         self.query_one("#search-query", Input).focus()
+
+    #: Keys that keep their meaning on the bar even on this screen: section digits, commands, help.
+    _BAR_KEYS = set("0123456789/?")
+
+    def on_key(self, event: Any) -> None:
+        """Choosing Search on the bar (a click, or arrows) leaves the keyboard on the
+        bar, where letters are shortcuts (o opens the web, q quits). Here a letter
+        means "start typing", so it goes into the search box instead."""
+        focused = self.focused
+        char = event.character or ""
+        if not (event.is_printable and char and char not in self._BAR_KEYS):
+            return
+        if getattr(focused, "id", None) not in ("nav-tabs", "sub-tabs", "list-tabs"):
+            return
+        box = self.query_one("#search-query", Input)
+        box.focus()
+        box.insert_text_at_cursor(char)
+        event.stop()
+        event.prevent_default()
 
     def refresh_data(self, force: bool = False) -> None:
         if not self.query_text and self.list_tab != "match":     # Match without text = recommendations
