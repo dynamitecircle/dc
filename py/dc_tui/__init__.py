@@ -1,7 +1,7 @@
-"""`dc tui` — the Dynamite Circle terminal app.
+"""`dc term` — DC Terminal, the Dynamite Circle terminal app (`dc tui` still works).
 
 Ships in the `dynamitecircle` wheel next to the single-file client; Textual is
-the `[tui]` extra. `dc.py` calls `run(DC, argv)` after a lazy import, so the
+the `[term]` extra. `dc.py` calls `run(DC, argv)` after a lazy import, so the
 stdlib-only CLI never pays for this package unless you launch it.
 
 Python 3.10 or newer, same floor as the client.
@@ -18,14 +18,14 @@ __all__ = ["run", "TUI_VERSION"]
 TUI_VERSION = "0.1.0"
 
 _MIN_PY = (3, 10)
-#: Same floor as the [tui] extra in pyproject.toml.
+#: Same floor as the [term] extra in pyproject.toml.
 _MIN_TEXTUAL = (6, 0)
 
 
 def textual_problem() -> str:
     """Why Textual can't run the app ("" when it can): missing, or older than the floor.
-    Used by `dc tui` and `dc doctor`, so both give the same answer."""
-    fix = "pip install --upgrade 'dynamitecircle[tui]'"
+    Used by `dc term` and `dc doctor`, so both give the same answer."""
+    fix = "pip install --upgrade 'dynamitecircle[term]'"
     try:
         import textual
     except ImportError:
@@ -41,20 +41,20 @@ def run(dc: Any, argv: Optional[Sequence[str]] = None) -> int:
     """Entry point used by `dc.py` (`DC.run_tui`). Accepts a `DC` instance or
     the class itself. Returns a process exit code."""
     if sys.version_info < _MIN_PY:
-        print(f"dc tui needs Python {_MIN_PY[0]}.{_MIN_PY[1]}+ (you have "
+        print(f"dc term needs Python {_MIN_PY[0]}.{_MIN_PY[1]}+ (you have "
               f"{sys.version_info[0]}.{sys.version_info[1]}).", file=sys.stderr)
         return 1
     problem = textual_problem()
     if problem:
-        print("dc tui: " + problem, file=sys.stderr)
+        print("dc term: " + problem, file=sys.stderr)
         return 1
 
     argv = list(argv or [])
     if "--help" in argv or "-h" in argv:
-        print("usage: dc tui [section] [--clear-cache] [--api-url URL]\n\n"
+        print("usage: dc term [section] [--clear-cache] [--api-url URL]\n\n"
               "  Interactive terminal app for your DC membership.\n"
-              "  section: home | rooms | browse | events | locator | trips | following | newtrips | people | search | me\n"
-              "  Keys: 1-8 sections · / palette · r refresh · o open in browser · ? help · q quit\n"
+              "  section: home | rooms | browse | events | locator | trips | following | newtrips | people | search | me | notifications\n"
+              "  Keys: 1-7 sections · / palette · r refresh · o open in browser · ? help · q quit\n"
               "  --clear-cache   drop the on-disk response cache before starting\n"
               "  --api-url URL   talk to another Member API (e.g. a local dev server); also DC_API_URL")
         return 0
@@ -79,7 +79,7 @@ def run(dc: Any, argv: Optional[Sequence[str]] = None) -> int:
         # a separate cache per API host, so dev and production data never mix
         host = re.sub(r"[^A-Za-z0-9]+", "-", api_url.split("//", 1)[-1]).strip("-")
         data = DataClient(client, cache=DiskCache(cache_dir() / ("api-" + host), secret=cache_secret(client)))
-        print("dc tui → %s" % api_url, file=sys.stderr)
+        print("dc term → %s" % api_url, file=sys.stderr)
     else:
         client = dc() if isinstance(dc, type) else dc
         data = None
@@ -121,4 +121,4 @@ def clear_cache() -> None:
     """`--clear-cache`: drop the on-disk response cache (stdlib only)."""
     from .cache import DiskCache
     DiskCache().clear()
-    print("cleared the dc tui response cache", file=sys.stderr)
+    print("cleared the dc term response cache", file=sys.stderr)

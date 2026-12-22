@@ -1,6 +1,6 @@
-"""Me — your profile, membership and billing, notification preferences,
-alerts, interests, calendar feed and locator digest toggles. Read-only in
-this version; `o` opens the matching settings page in the app."""
+"""Me — your profile, membership and billing, interests and calendar feed.
+Notification settings (push, email, the Friday Locator email, alert digests,
+muted rooms) have their own tab next to this one: notifications.py."""
 from __future__ import annotations
 
 from typing import Any, Dict, List
@@ -17,7 +17,7 @@ from .listing import dict_of, esc, items_of, plain
 from .screens import DCScreen, WEB_APP
 from .widgets import Panel
 
-COMMANDS = ("profile", "membership", "notifications", "alerts", "interests", "calendar", "locator-settings")
+COMMANDS = ("profile", "membership", "interests", "calendar")
 
 
 class MeScreen(DCScreen):
@@ -39,9 +39,7 @@ class MeScreen(DCScreen):
     def populate(self) -> None:
         self.set_main(Horizontal(Button("Refresh", id="me-refresh"), Button("Open profile on web", id="me-open"), id="me-actions"),
                       Panel("Profile", id="me-profile"), Panel("Membership", id="me-membership"),
-                      Panel("Notifications", id="me-notifications"), Panel("Alerts", id="me-alerts"),
-                      Panel("Interests", id="me-interests"), Panel("Calendar feed", id="me-calendar"),
-                      Panel("Friday locator email", id="me-locator"))
+                      Panel("Interests", id="me-interests"), Panel("Calendar feed", id="me-calendar"))
         self.refresh_data(force=False)
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
@@ -81,11 +79,8 @@ class MeScreen(DCScreen):
     def _render_all(self, r: Dict[str, Fetched]) -> None:
         self._paint("me-profile", *self._profile(r["profile"]))
         self._paint("me-membership", *self._membership(r["membership"]))
-        self._paint("me-notifications", *self._notifications(r["notifications"]))
-        self._paint("me-alerts", *self._alerts(r["alerts"]))
         self._paint("me-interests", *self._interests(r["interests"]))
         self._paint("me-calendar", *self._calendar(r["calendar"]))
-        self._paint("me-locator", *self._locator(r["locator-settings"]))
 
     def _paint(self, pid: str, lines: List[Any], subtitle: str, fetched: Fetched = None) -> None:
         """`lines` are markup strings, or (markup, target) rows — a target makes the
@@ -152,38 +147,6 @@ class MeScreen(DCScreen):
                                             "team" if (m.get("isStaff") or m.get("isAdmin")) else "inactive")
         return lines, self._flag(f, esc(str(status)))
 
-    def _notifications(self, f: Fetched):
-        n = dict_of(f).get("notifications")
-        n = n if isinstance(n, dict) else {}
-        cats = n.get("categories") if isinstance(n.get("categories"), dict) else {}
-        lines: List[Any] = []
-        count = 0
-        for name, chans in sorted((cats or {}).items()):
-            if not isinstance(chans, dict):
-                continue
-            count += 1
-            for chan in ("push", "email"):
-                if chans.get(chan) is None:
-                    continue                 # reactions have no email channel: the API sends null
-                on = bool(chans[chan])
-                label = "%s %s" % (_category_label(name), chan)
-                lines.append((_toggle_row(on, _category_label(name), chan),
-                              ("toggle", "notifications-update", {"categories": {name: {chan: not on}}}, label)))
-        # the API identifies followed categories by number only, so they are counted, not listed
-        follows = [c for c in (n.get("categoryFollows") or []) if isinstance(c, dict)] if isinstance(n.get("categoryFollows"), list) else []
-        if follows:
-            lines.append("[dim]You follow %s: %d by push, %d by email. Change them on the web.[/dim]" % (
-                "1 discussion category" if len(follows) == 1 else "%d discussion categories" % len(follows),
-                sum(1 for c in follows if c.get("push")), sum(1 for c in follows if c.get("email"))))
-        return lines or ["[dim]no preferences returned[/dim]"], self._flag(f, "Enter turns one on or off")
-
-    def _alerts(self, f: Fetched):
-        alerts = [a for a in (dict_of(f).get("alerts") or items_of(f)) if isinstance(a, dict)]
-        lines = ["%s [b]%s[/b]  [dim]%s · %s[/dim]" % ("●" if a.get("active") else "○", esc(a.get("name") or ""),
-                                                     _alert_cadence(a), esc(trunc(plain(a.get("description")), 60)))
-                 for a in alerts[:10]]
-        return lines or ["[dim]no alerts — saved searches that email you a digest[/dim]"], self._flag(f, plural(len(alerts), "alert"))
-
     def _interests(self, f: Fetched):
         raw = dict_of(f).get("tags") or {}                # {slug: {name, subscribed, …}}
         tags = [dict(t, name=t.get("name") or slug) for slug, t in raw.items() if isinstance(t, dict)] if isinstance(raw, dict) else []
@@ -206,40 +169,10 @@ class MeScreen(DCScreen):
                           ("toggle", "calendar-update", {key: not value}, "calendar: " + label)))
         return lines, self._flag(f, "%d of %d included" % (len(on), len(toggles)))
 
-    def _locator(self, f: Fetched):
-        s = dict_of(f).get("locatorSettings")
-        s = s if isinstance(s, dict) else {}
-        names = (("enabled", "Send me the Friday email"), ("events", "New events"),
-                 ("tickets", "Tickets DCers bought"), ("trips", "Trip alerts"))
-        lines: List[Any] = []
-        for key, label in names:
-            if key not in s:
-                continue
-            lines.append((_toggle_row(bool(s.get(key)), label if key == "enabled" else "  " + label),
-                          ("toggle", "locator-settings-update", {key: not s.get(key)}, "Friday email: " + label.lower())))
-        return lines or ["[dim]no settings returned[/dim]"], self._flag(f, "")
-
-
 def _toggle_row(on: bool, label: str, extra: str = "") -> str:
     """● on / ○ off, then the setting's name."""
     mark = "[$success]●[/]" if on else "[dim]○[/dim]"
     return "%s %s%s" % (mark, esc(label), ("  [dim]%s[/dim]" % esc(extra)) if extra else "")
-
-
-_CATEGORY_LABELS = {"directMessage": "Direct messages", "myReaction": "Reactions to my posts", "photoTag": "Photo tags",
-                    "announcement": "Announcements", "mention": "Mentions", "reaction": "Reactions", "channel": "Channels",
-                    "chat": "Chats", "chapterChat": "Chapter chats", "eventChat": "Event and meetup chats",
-                    "tripChat": "Trip chats", "callChat": "Live call chats", "followedCategory": "Discussion categories I follow",
-                    "discussion": "Discussions", "event": "Events", "activity": "Activity", "account": "Account"}
-
-
-def _alert_cadence(alert: dict) -> str:
-    """An alert's digests: "daily", "weekly", "daily + weekly" or "no digest"."""
-    return " + ".join(label for key, label in (("notifyDaily", "daily"), ("notifyWeekly", "weekly")) if alert.get(key)) or "no digest"
-
-
-def _category_label(name: str) -> str:
-    return _CATEGORY_LABELS.get(name, name)
 
 
 def _toggle_label(key: str) -> str:

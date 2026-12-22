@@ -306,11 +306,11 @@ def test_me_screen_renders_profile_sections(tmp_path):
             scr = app.screen
             await shot(app, "me")
             text = "\n".join(str(o.prompt) for p in scr.query(Panel) for o in p.list._options)
-            assert "Primary Business" in text and "Announcements" in text and "webcal://x" in text
+            assert "Primary Business" in text and "webcal://x" in text
+            assert "Announcements" not in text          # notification settings moved to their own tab
             assert "My tickets" in text and "MyTickets" not in text
             # every setting is a toggle row: Enter flips it and saves it
-            for pid, command in (("me-notifications", "notifications-update"), ("me-calendar", "calendar-update"),
-                                 ("me-locator", "locator-settings-update")):
+            for pid, command in (("me-calendar", "calendar-update"),):
                 panel = scr.query_one("#" + pid, Panel)
                 panel.list.focus()
                 first = next(i for i, t in enumerate(panel.targets) if t)
@@ -463,12 +463,7 @@ def test_me_reads_the_current_settings_payloads(tmp_path):
             text = {pid: "\n".join(str(o.prompt) for o in p.list._options) for pid, p in cards.items()}
             assert "SaaS" in text["me-interests"] and "Ecommerce" not in text["me-interests"]
             assert "1 of 2" in str(cards["me-interests"].border_subtitle)
-            assert "daily + weekly" in text["me-alerts"]
-            assert "Event and meetup chats" in text["me-notifications"]
-            toggles = [t[2]["categories"] for t in cards["me-notifications"].targets if t]
-            assert {"reaction": {"push": False}} in toggles
-            assert not any("email" in c.get("reaction", {}) for c in toggles)
-            assert "2 discussion categories: 2 by push, 1 by email" in text["me-notifications"]
+            assert "me-notifications" not in cards and "me-alerts" not in cards and "me-locator" not in cards
     run(go())
 
 
@@ -544,4 +539,57 @@ def test_messages_show_when_the_list_refresh_lands_first(tmp_path):
                 gate.set()
             await settle(pilot, 1.5)
             assert "Hi all" in str(scr.query_one("#detail-body-pane").render())
+    run(go())
+
+
+def test_notifications_tab_lists_every_switch_and_saves_one(tmp_path):
+    """Me → Notifications: push/email per category in web-app groups, the Friday
+    email, followed categories, alert digests and muted rooms; the cursor only
+    stops on a switch and Enter saves it."""
+    from dc_tui.notifications import NotificationsScreen, PUSH, EMAIL
+    async def go():
+        app, fake = make_app(tmp_path)
+        async with app.run_test(size=(120, 50)) as pilot:
+            await settle(pilot, 1.0)
+            await press(pilot, "7"); await settle(pilot, 1.0)
+            app.screen.query_one("#sub-tabs").active = "sub-notifications"; await settle(pilot, 2.0)
+            scr = app.screen
+            assert isinstance(scr, NotificationsScreen)
+            await shot(app, "notifications")
+            labels = [r.label for r in scr.rows]
+            for heading in ("Chats", "About you", "Events & news", "Friday Locator email", "Discussion categories you follow",
+                            "Alert digests", "Muted rooms"):
+                assert heading in labels, heading
+            reaction = next(r for r in scr.rows if r.label == "All reactions")
+            assert reaction.push is not None and reaction.email is None      # no email for reactions
+            assert any(r.label == "SaaS" and r.push is not None and not r.push.on for r in scr.rows)   # a muted room
+            table = scr.query_one("#notif-table")
+            assert scr.switch_at(table.cursor_row, table.cursor_column) is not None
+            row = next(i for i, r in enumerate(scr.rows) if r.label == "Announcements")
+            table.move_cursor(row=row, column=EMAIL); await settle(pilot, 0.3)
+            table.focus(); await press(pilot, "enter"); await settle(pilot, 1.0)
+            assert ("notifications-update", {"categories": {"announcement": {"email": False}}}) in [tuple(c[:2]) for c in fake.calls], fake.calls[-3:]
+            row = next(i for i, r in enumerate(scr.rows) if r.label == "Japan · weekly")
+            table.move_cursor(row=row, column=EMAIL); await settle(pilot, 0.3)
+            await press(pilot, "space"); await settle(pilot, 1.0)
+            assert any(c[0] == "alerts-update" for c in fake.calls), fake.calls[-3:]
+    run(go())
+
+
+def test_search_typing_after_clicking_the_tab_goes_into_the_box(tmp_path):
+    """Search chosen on the bar keeps the keyboard on the bar; letters typed there
+    must start a search, never fire the bar's shortcuts (o opens the web, q quits)."""
+    from textual.widgets import Input
+    async def go():
+        app, _ = make_app(tmp_path)
+        opened = []
+        app.open_url = lambda url, *a, **k: opened.append(url)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await settle(pilot, 1.0)
+            await pilot.click("#nav-search"); await settle(pilot, 1.0)
+            for ch in "tokyo":
+                await press(pilot, ch)
+            await settle(pilot, 0.5)
+            assert app.screen.query_one("#search-query", Input).value == "tokyo"
+            assert not opened
     run(go())

@@ -264,6 +264,12 @@ class FakeDC:
     def alerts(self):
         return {"alerts": [{"alertID": "a1", "name": "Japan", "description": "Anyone talking about Japan", "notifyDaily": True, "notifyWeekly": True, "active": True}]}
 
+    def room_unmute(self, room_id):
+        self._log("room-unmute", room_id); return {"seen": {"isMuted": False}}
+
+    def alerts_update(self, alert_id, name=None, description=None, notify_daily=None, notify_weekly=None, active=None):
+        self._log("alerts-update", alert_id, notify_daily, notify_weekly); return {"ok": True}
+
     def interests(self):
         return {"tags": {"saas": {"name": "SaaS", "subscribed": True}, "ecommerce": {"name": "Ecommerce", "subscribed": False}}}
 

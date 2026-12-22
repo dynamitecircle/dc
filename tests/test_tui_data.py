@@ -196,7 +196,7 @@ def test_run_tui_prints_install_hint_without_textual(monkeypatch, capsys):
     monkeypatch.setitem(sys.modules, "textual", None)      # make `import textual` fail
     import dc_tui
     assert dc_tui.run(dc.DC, []) == 1
-    assert "dynamitecircle[tui]" in capsys.readouterr().err
+    assert "dynamitecircle[term]" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize("version,ok", [("1.0.0", False), ("5.9.1", False), ("6.0.0", True), ("8.2.8", True), ("10.0", True)])
@@ -208,7 +208,7 @@ def test_old_textual_is_refused_by_tui_and_doctor(monkeypatch, capsys, version, 
     monkeypatch.setenv("DC_API_KEY", "")
     assert (dc_tui.textual_problem() == "") is ok
     dc.DC().run_doctor()
-    line = next(ln for ln in capsys.readouterr().out.splitlines() if "tui extra" in ln)
+    line = next(ln for ln in capsys.readouterr().out.splitlines() if "term extra" in ln)
     assert line.startswith("✓" if ok else "✗") and (ok or version in line)
     if not ok:
         assert dc_tui.run(dc.DC, []) == 1
@@ -227,14 +227,15 @@ def test_dc_main_routes_tui_subcommand(monkeypatch):
     import dc
     seen = {}
     monkeypatch.setattr(dc.DC, "run_tui", lambda self, argv=None: (seen.__setitem__("argv", list(argv)), 0)[1])
-    monkeypatch.setattr(sys, "argv", ["dc", "tui", "--clear-cache"])
-    assert dc.main() == 0 and seen["argv"] == ["--clear-cache"]
+    for name in ("term", "tui"):                   # dc term, and the older dc tui
+        monkeypatch.setattr(sys, "argv", ["dc", name, "--clear-cache"])
+        assert dc.main() == 0 and seen["argv"] == ["--clear-cache"]
 
 
 def test_tui_is_not_an_mcp_tool():
     """`tui` is a CLI-only built-in — it must never be registered as a command."""
     import dc
-    assert "tui" not in dc.DC()._commands
+    assert "tui" not in dc.DC()._commands and "term" not in dc.DC()._commands
 
 
 # ── formatting ────────────────────────────────────────────────────────
@@ -252,7 +253,7 @@ def test_run_help_and_clear_cache_paths(monkeypatch, capsys, tmp_path):
     import dc_tui
     monkeypatch.setenv("DC_CACHE_DIR", str(tmp_path))
     assert dc_tui.run(dc.DC, ["--help"]) == 0
-    assert "usage: dc tui" in capsys.readouterr().out
+    assert "usage: dc term" in capsys.readouterr().out
     dc_tui.clear_cache()
     assert "cleared" in capsys.readouterr().err
 

@@ -23,11 +23,12 @@ the public Python API surface (`dc.DC`, `dc.DCError`, `dc.Result`,
 - **`dc doctor`** — one-line checks for the API key, connection, rate limits, Python and the optional extras.
 - **`dc setup claude|codex|gemini [--apply]`** — register the `dc` MCP server with an AI agent.
 - **`dc open [page|url]`** and **`dc watch [--every SECONDS]`**.
-- **`dc tui`** — the interactive terminal app (`pip install 'dynamitecircle[tui]'`), covering inbox, events, Locator, trips, profiles, search and your settings.
+- **`dc term`** — DC Terminal, the interactive terminal app (`pip install 'dynamitecircle[term]'`), covering inbox, events, Locator, trips, profiles, search, your profile and a Notifications tab (push and email per kind of activity, the Friday Locator email, followed discussion categories, alert digests and muted rooms). `dc tui` and the `[tui]` extra still work.
 
 ### Fixed
 - A missing positional argument is a usage error (exit 2), not a Python traceback.
-- `dc tui` and `dc doctor` report a Textual older than 6.0 instead of failing later.
+- `dc term` and `dc doctor` report a Textual older than 6.0 instead of failing later.
+- `dc term` Search: letters typed after clicking the Search tab go into the search box instead of running shortcuts (`o` opened the browser, `q` quit).
 - `rooms --type` lists the type names the API uses (`dm`, `quick-question`); the older `direct` and `activity` still work.
 
 ### Changed

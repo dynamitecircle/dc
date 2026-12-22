@@ -56,15 +56,17 @@ SECTIONS: List[Section] = [
     Section("people", "Profiles",   "profile match · follows",                             WEB_APP + "/members"),
     Section("profile", "Profile",   "one DCer's profile",                                  WEB_APP + "/members"),
     Section("search", "Search",     "profiles · rooms · messages · events · chapters",       WEB_APP + "/search"),
-    Section("me",     "Me",         "profile · membership · notifications · calendar",     WEB_APP + "/profile"),
+    Section("me",     "Me",         "profile · membership · interests · calendar",         WEB_APP + "/profile"),
+    Section("notifications", "Notifications", "push · email · Friday email · alert digests · muted rooms", WEB_APP + "/notifications"),
 ]
 
 #: Sections shown as sub-tabs of another section (the web's Locator tabs), not on the main bar.
-SUB_SECTION_OF: Dict[str, str] = {"trips": "locator", "following": "locator", "newtrips": "locator", "people": "locator"}
+SUB_SECTION_OF: Dict[str, str] = {"trips": "locator", "following": "locator", "newtrips": "locator", "people": "locator",
+                                  "notifications": "me"}
 #: Screens reached from a sub-tab without one of their own: a profile opens from Following.
 SUB_TAB_ALIAS: Dict[str, str] = {"people": "following"}
 #: The sub-tab row per group, in the web's order (LocatorCard.vue allTabs).
-SUB_TABS: Dict[str, List[str]] = {"locator": ["locator", "trips", "following", "newtrips"]}
+SUB_TABS: Dict[str, List[str]] = {"locator": ["locator", "trips", "following", "newtrips"], "me": ["me", "notifications"]}
 #: Pages of their own, opened from content (a DCer's profile) — never on a bar.
 PAGE_SECTIONS = {"profile"}
 NAV_SECTIONS: List[Section] = [sec for sec in SECTIONS if sec.id not in SUB_SECTION_OF and sec.id not in PAGE_SECTIONS]

@@ -26,6 +26,7 @@ from .following import FollowingScreen, NewTripsScreen
 from .locator import LocatorScreen
 from .profile_page import ProfileScreen
 from .me import MeScreen
+from .notifications import NotificationsScreen
 from .people import PeopleScreen
 from .rooms import RoomsScreen
 from .screens import NAV_SECTIONS, SECTIONS, DCScreen, HomeScreen, PlaceholderScreen, StatusBar
@@ -36,7 +37,8 @@ from .theme import DC_THEME
 WEB_APP = "https://dc.dynamitecircle.com"
 
 SCREEN_CLASSES = {"home": HomeScreen, "rooms": RoomsScreen, "browse": BrowseScreen, "trips": TripsScreen, "events": EventsScreen,
-                  "locator": LocatorScreen, "following": FollowingScreen, "profile": ProfileScreen, "newtrips": NewTripsScreen, "people": PeopleScreen, "search": SearchScreen, "me": MeScreen}
+                  "locator": LocatorScreen, "following": FollowingScreen, "profile": ProfileScreen, "newtrips": NewTripsScreen, "people": PeopleScreen, "search": SearchScreen, "me": MeScreen,
+                  "notifications": NotificationsScreen}
 
 HELP_TEXT = """\
 [b]DC terminal[/b]
@@ -289,7 +291,7 @@ class DCApp(App):
             ("Refresh", "Re-fetch this screen, bypassing the cache", self.action_refresh_screen),
             ("Open on web", "Open the current item on the DC website", self.action_open_in_browser),
             ("Help", "Keyboard reference", self.action_show_help),
-            ("Quit", "Exit dc tui", self.action_quit),
+            ("Quit", "Exit DC Terminal", self.action_quit),
         ])
         return commands
 

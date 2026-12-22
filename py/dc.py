@@ -1062,7 +1062,7 @@ class Runtime:
 
         `fn(rest_args) -> int` runs in place of a skill command. Unlike
         `@skill_command` methods these are never exposed as MCP tools —
-        they're for interactive things (e.g. `dc tui`) that make no sense
+        they're for interactive things (e.g. `dc term`) that make no sense
         for an agent.
         """
         return {}
@@ -3598,15 +3598,17 @@ class DC(Runtime):
 
     # ── Terminal UI (optional) ─────────────────────────────────────
     #
-    # `dc tui` launches the keyboard-driven Textual app shipped in the
-    # sibling `dc_tui` package (`pip install 'dynamitecircle[tui]'`). It is
+    # `dc term` (alias `dc tui`) launches DC Terminal, the keyboard-driven
+    # Textual app shipped in the sibling `dc_tui` package
+    # (`pip install 'dynamitecircle[term]'`). It is
     # a CLI-only built-in, never an MCP tool, and both the package and
     # `textual` are imported lazily so the stdlib-only CLI stays that way.
 
     def _cli_builtins(self) -> dict:
         return {
-            "tui": ("Interactive terminal UI — inbox, trips, events, people, settings "
-                    "(needs: pip install 'dynamitecircle[tui]')", self.run_tui),
+            "term": ("DC Terminal, the interactive terminal app — inbox, events, Locator, trips, people, "
+                     "notifications (needs: pip install 'dynamitecircle[term]')", self.run_tui),
+            "tui": ("Same as dc term", self.run_tui),
             "doctor": ("Check the setup: API key, connection, rate limits, Python, optional extras", self.run_doctor),
             "open": ("Open DC in the browser: dc open [inbox|events|locator|trips|profile|<url>]", self.run_open),
             "watch": ("Print new unread messages as they arrive: dc watch [--every SECONDS] (Ctrl-C stops)", self.run_watch),
@@ -3648,8 +3650,8 @@ class DC(Runtime):
             from dc_tui import textual_problem
             problem = textual_problem()
         except ImportError:
-            problem = "not installed — pip install 'dynamitecircle[tui]' for dc tui"
-        line(not problem, "tui extra", problem or "installed")
+            problem = "not installed — pip install 'dynamitecircle[term]' for dc term"
+        line(not problem, "term extra", problem or "installed")
         return worst
 
     _OPEN_PAGES = {"inbox": "/inbox", "events": "/events", "locator": "/locator", "trips": "/locator/my-trips",
@@ -3772,8 +3774,8 @@ class DC(Runtime):
             import dc_tui  # noqa: WPS433 — lazy on purpose
         except ImportError:
             print(
-                "dc tui needs the `dc_tui` package that ships next to dc.py.\n"
-                "Install the full client with: pip install 'dynamitecircle[tui]'\n"
+                "dc term needs the `dc_tui` package that ships next to dc.py.\n"
+                "Install the full client with: pip install 'dynamitecircle[term]'\n"
                 "(A single-file copy of dc.py doesn't include the terminal UI.)",
                 file=sys.stderr,
             )
@@ -3920,8 +3922,8 @@ def main():
     """Entry point for the `dc` console script (PyPI install)."""
     if "--mcp" in sys.argv:
         return DC().run_mcp()
-    if sys.argv[1:2] == ["tui"]:
-        # `dc tui` — the interactive terminal app (see DC.run_tui). Handled
+    if sys.argv[1:2] in (["term"], ["tui"]):
+        # `dc term` (or the older `dc tui`) — DC Terminal (see DC.run_tui). Handled
         # before dispatch so it never becomes an MCP tool.
         return DC().run_tui(sys.argv[2:])
     return DC().dispatch()
