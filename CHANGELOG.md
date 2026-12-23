@@ -1438,7 +1438,9 @@ Tag exists but no PyPI release. Replaced by 1.6.3.
 
 ---
 
-[Unreleased]: https://github.com/dynamitecircle/dc/compare/v2.7.1...HEAD
+[Unreleased]: https://github.com/dynamitecircle/dc/compare/v2.8.1...HEAD
+[2.8.1]: https://github.com/dynamitecircle/dc/compare/v2.7.7...v2.8.1
+[2.7.7]: https://github.com/dynamitecircle/dc/compare/v2.7.1...v2.7.7
 [2.7.1]: https://github.com/dynamitecircle/dc/compare/v2.6.1...v2.7.1
 [2.6.1]: https://github.com/dynamitecircle/dc/compare/v2.5.1...v2.6.1
 [2.5.1]: https://github.com/dynamitecircle/dc/compare/v2.3.1...v2.5.1
