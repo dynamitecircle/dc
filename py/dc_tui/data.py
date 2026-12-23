@@ -63,11 +63,12 @@ INVALIDATES: Dict[str, tuple] = {
 class Fetched:
     """Result of :meth:`DataClient.fetch`."""
 
-    __slots__ = ("command", "data", "from_cache", "stale", "age", "error", "fetched_at")
+    __slots__ = ("command", "data", "from_cache", "stale", "age", "error", "fetched_at", "args")
 
     def __init__(self, command: str, data: Any, *, from_cache: bool, stale: bool,
-                 age: float, error: Optional[str], fetched_at: float):
+                 age: float, error: Optional[str], fetched_at: float, args: tuple = ()):
         self.command = command
+        self.args = tuple(args)          # a write's positional arguments (the room or trip it was for)
         self.data = data
         self.from_cache = from_cache
         self.stale = stale
@@ -101,6 +102,7 @@ class DataClient:
         self._clock = clock
         self._inflight: Dict[str, threading.Lock] = {}
         self._inflight_guard = threading.Lock()
+        self._generation = 0                 # bumped by every write that invalidates
         self._local = threading.local()
         self._attach_header_observer()
 
@@ -203,6 +205,7 @@ class DataClient:
             stale = self.cache.get(key)
             if background and not self.budget.can_spend(1, background=True):
                 return self._fallback(command, stale, "rate budget reserved — showing cached data")
+            generation = self._generation
             try:
                 result = self._method(command)(*args, **kwargs)
             except Exception as exc:  # noqa: BLE001 — DCError / UsageError / network
@@ -210,6 +213,9 @@ class DataClient:
             data = getattr(result, "data", result)  # unwrap dc.Result
             if command == "limits":
                 self.budget.observe_limits(data)
+            if generation != self._generation:      # a write landed meanwhile: this answer may be stale
+                return Fetched(command, data, from_cache=False, stale=False, age=0.0,
+                               error=None, fetched_at=self._clock())
             entry = self.cache.set(key, command, data)
             return Fetched(command, data, from_cache=False, stale=False, age=0.0,
                            error=None, fetched_at=entry.stored_at)
@@ -236,10 +242,12 @@ class DataClient:
             result = self._method(command)(*args, **kwargs)
         except Exception as exc:  # noqa: BLE001
             return Fetched(command, None, from_cache=False, stale=False, age=0.0,
-                           error=str(exc) or exc.__class__.__name__, fetched_at=now)
+                           error=str(exc) or exc.__class__.__name__, fetched_at=now, args=args)
         data = getattr(result, "data", result)
         targets = tuple(invalidate) if invalidate is not None else INVALIDATES.get(command, ())
         if targets:
+            with self._inflight_guard:
+                self._generation += 1        # a read already in flight must not re-store old data
             self.cache.invalidate(targets)
         return Fetched(command, data, from_cache=False, stale=False, age=0.0,
-                       error=None, fetched_at=now)
+                       error=None, fetched_at=now, args=args)

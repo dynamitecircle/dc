@@ -29,6 +29,9 @@ the public Python API surface (`dc.DC`, `dc.DCError`, `dc.Result`,
 - A missing positional argument is a usage error (exit 2), not a Python traceback.
 - `dc term` and `dc doctor` report a Textual older than 6.0 instead of failing later.
 - `dc term` Search: letters typed after clicking the Search tab go into the search box instead of running shortcuts (`o` opened the browser, `q` quit).
+- `dc watch` counts unread messages again (it always reported 0).
+- `--jq` checks for the `jq` binary before the command runs, so a write never happens before a usage error. `invalid_api_key` exits with the auth code (3), `--ids-only` finds IDs nested in a `profile` (`profile-match`), and the terminal table strips escape characters from API text.
+- `dc term`: starting it no longer deletes unrelated `.json` files in `DC_CACHE_DIR`; picking a trip destination keeps it (and only cities are offered); trip actions act on the trip open in the detail pane; a read that was in flight during a change no longer brings back deleted data; quick room toggles keep to their own room; an Events tab reads on past pages with no events for it; `dc --api-url URL term` and `--clear-cache` use that server's own cache.
 - `rooms --type` lists the type names the API uses (`dm`, `quick-question`); the older `direct` and `activity` still work.
 
 ### Changed

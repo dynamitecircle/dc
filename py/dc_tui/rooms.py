@@ -325,7 +325,6 @@ class RoomsScreen(ListDetailScreen):
         item = self._detail_item or self.selected()
         if item is None:
             return
-        self._pending_toggle = (str(item.get("roomID")), command)
         self.mutate(command, item.get("roomID"), ok_text="%s %s" % (self.title_of(item), done))
 
     def action_open_author(self, index: int) -> None:
@@ -463,9 +462,11 @@ class RoomsScreen(ListDetailScreen):
 
     def after_mutation(self, fetched: Fetched, ok_text: str) -> None:
         super().after_mutation(fetched, ok_text)
-        pending, self._pending_toggle = getattr(self, "_pending_toggle", None), None
-        if fetched.ok and pending:
-            room_id, command = pending
+        # each write carries its own room, so two quick toggles never swap their answers
+        command = fetched.command
+        toggles = {c[1] for t in _TOGGLES for c in t[1:]}
+        if fetched.ok and command in toggles and fetched.args:
+            room_id = str(fetched.args[0])
             for flag, on, off in _TOGGLES:
                 if command == on[1]:
                     self._toggled.setdefault(room_id, {})[flag] = True

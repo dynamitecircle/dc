@@ -129,8 +129,12 @@ class TripsScreen(ListDetailScreen):
     def action_new_trip(self) -> None:
         self.app.push_screen(TripForm(), self._save_trip)
 
+    def _target(self) -> Optional[Dict[str, Any]]:
+        """The trip the action is for: the one open in the detail pane, else the highlighted row."""
+        return self._detail_item or self.selected()
+
     def action_edit_trip(self) -> None:
-        item = self.selected()
+        item = self._target()
         if item is None:
             return
         p = _place(item)
@@ -151,7 +155,7 @@ class TripsScreen(ListDetailScreen):
             self.mutate("trip-create", ok_text="trip to %s created" % form["place_name"], **kwargs)
 
     def action_delete_trip(self) -> None:
-        item = self.selected()
+        item = self._target()
         if item is None:
             return
         p = _place(item)
@@ -163,7 +167,7 @@ class TripsScreen(ListDetailScreen):
             where, date_range(item.get("startDate"), item.get("endDate"))), yes="Delete"), _go)
 
     def action_refresh_discovery(self) -> None:
-        item = self.selected()
+        item = self._target()
         if item is None:
             return
         self.mutate("trip-refresh", item.get("tripID"), ok_text="discovery refresh queued")

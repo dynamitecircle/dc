@@ -116,3 +116,55 @@ def test_setup_and_self_test_name_the_env_file(monkeypatch, tmp_path):
     result = client._core.self_test()
     assert result["ok"] is True
     assert str(tmp_path) in result["checks"][0]["message"]
+
+
+def test_invalid_api_key_is_an_auth_error_not_usage():
+    err = dc.DCError("bad key")
+    err.code = "invalid_api_key"
+    assert dc.exit_code_for(err) == dc.EXIT_AUTH
+
+
+def test_ids_only_reads_ids_nested_in_a_profile():
+    # profile-match items are {profile: {userID, …}, whyToMeet, …}
+    assert dc.Runtime._id_of({"profile": {"userID": "u7", "displayName": "A"}, "score": 1}) == "u7"
+    assert dc.Runtime._id_of({"roomID": "r1", "profile": {"userID": "u7"}}) == "r1"
+
+
+def test_table_strips_terminal_escapes():
+    out = dc.Runtime._table([{"roomID": "r1", "name": "evil\x1b[2J\x1b]0;x\x07name", "type": "channel"}])
+    assert "\x1b" not in out and "\x07" not in out and "evil" in out
+
+
+def test_jq_without_jq_never_makes_the_call(stub, capsys, monkeypatch):
+    import shutil
+    calls = []
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    monkeypatch.setattr(dc.HttpClient, "post", staticmethod(lambda *a, **k: calls.append(a) or {"ok": True, "data": {}}))
+    code, _, err = run(capsys, "trip-create", "--place-id", "p1", "--start-date", "2027-01-01",
+                       "--end-date", "2027-01-05", "--jq", ".")
+    assert code == dc.EXIT_USAGE and calls == [] and "jq" in err
+
+
+def test_watch_counts_unread_and_reports_new_messages(monkeypatch, capsys):
+    import time
+    monkeypatch.setenv("DC_API_KEY", "dk_test")
+    polls = iter([
+        {"rooms": [{"roomID": "a", "roomName": "SaaS", "badgeCount": 4}]},
+        {"rooms": [{"roomID": "a", "roomName": "SaaS", "badgeCount": 6}]},
+        {"rooms": [{"roomID": "a", "roomName": "SaaS", "badgeCount": 0}]},
+        {"rooms": [{"roomID": "a", "roomName": "SaaS", "badgeCount": 1}]},
+    ])
+    client = dc.DC()
+    monkeypatch.setattr(client, "inbox", lambda *a, **k: next(polls))
+
+    slept = []
+
+    def fake_sleep(seconds):
+        slept.append(seconds)
+        if len(slept) >= 4:
+            raise KeyboardInterrupt
+    monkeypatch.setattr(time, "sleep", fake_sleep)
+    assert client.run_watch([]) == 0
+    out = capsys.readouterr().out
+    assert "4 unread right now" in out
+    assert "SaaS  +2 new" in out and "SaaS  +1 new" in out

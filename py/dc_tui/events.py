@@ -289,8 +289,20 @@ class EventsScreen(ListDetailScreen):
         fetched = data.fetch("events", limit=100, force=force)
         if fetched.error and fetched.data is None:
             raise RuntimeError(fetched.error)
-        self._next_cursor = next_cursor(fetched)
-        return self.order_rows(self._this_tab(items_of(fetched)))
+        rows, self._next_cursor = self._skip_empty_pages(self._this_tab(items_of(fetched)), next_cursor(fetched), force)
+        return self.order_rows(rows)
+
+    def _skip_empty_pages(self, rows: List[dict], cursor: Any, force: bool = False) -> Tuple[List[dict], Any]:
+        """A mixed page can hold no event for this tab while later pages do: read on
+        (a few pages at most) so the tab never sits empty with more to load."""
+        pages = 0
+        while not rows and cursor and pages < 5:
+            fetched = self.app.data.fetch("events", limit=100, cursor=cursor, force=force)  # type: ignore[attr-defined]
+            if fetched.error and fetched.data is None:
+                break
+            rows, cursor = self._this_tab(items_of(fetched)), next_cursor(fetched)
+            pages += 1
+        return rows, cursor
 
     def _this_tab(self, events: List[dict]) -> List[dict]:
         return [e for e in events if _is_global(e) == (self.list_tab == "global")]
@@ -306,7 +318,9 @@ class EventsScreen(ListDetailScreen):
             rows = items_of(fetched)
         else:
             fetched = data.fetch("events", limit=100, cursor=cursor)
-            rows = self._this_tab(items_of(fetched))
+            if fetched.error and fetched.data is None:
+                raise RuntimeError(fetched.error)
+            return self._skip_empty_pages(self._this_tab(items_of(fetched)), next_cursor(fetched))
         if fetched.error and fetched.data is None:
             raise RuntimeError(fetched.error)
         return rows, next_cursor(fetched)

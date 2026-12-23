@@ -64,21 +64,24 @@ def run(dc: Any, argv: Optional[Sequence[str]] = None) -> int:
     from .data import DataClient, cache_secret
 
     api_url = os.environ.get("DC_API_URL") or ""
+    if not isinstance(dc, type) and getattr(dc, "api_url", None):
+        api_url = dc.api_url             # `dc --api-url URL term`: dc.py already took the flag
     if "--api-url" in argv:
         i = argv.index("--api-url")
         api_url = argv[i + 1] if i + 1 < len(argv) else ""
         del argv[i:i + 2]
 
+    # a separate cache per API host, so dev and production data never mix
+    root = cache_dir() / ("api-" + re.sub(r"[^A-Za-z0-9]+", "-", api_url.split("//", 1)[-1]).strip("-")) \
+        if api_url else None
     if "--clear-cache" in argv:
-        clear_cache()
+        clear_cache(root)
 
     _tmux_flags()
 
     if api_url:
         client = (dc if isinstance(dc, type) else type(dc))(api_url=api_url)
-        # a separate cache per API host, so dev and production data never mix
-        host = re.sub(r"[^A-Za-z0-9]+", "-", api_url.split("//", 1)[-1]).strip("-")
-        data = DataClient(client, cache=DiskCache(cache_dir() / ("api-" + host), secret=cache_secret(client)))
+        data = DataClient(client, cache=DiskCache(root, secret=cache_secret(client)))
         print("dc term → %s" % api_url, file=sys.stderr)
     else:
         client = dc() if isinstance(dc, type) else dc
@@ -117,8 +120,9 @@ def _tmux_flags() -> None:
         return
 
 
-def clear_cache() -> None:
-    """`--clear-cache`: drop the on-disk response cache (stdlib only)."""
+def clear_cache(root: Any = None) -> None:
+    """`--clear-cache`: drop the on-disk response cache (stdlib only) — the one for
+    `root` (an --api-url server's own cache), else the default one."""
     from .cache import DiskCache
-    DiskCache().clear()
+    DiskCache(root).clear()
     print("cleared the dc term response cache", file=sys.stderr)

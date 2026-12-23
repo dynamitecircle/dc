@@ -540,3 +540,50 @@ def test_cache_only_answers_from_the_cache_without_the_network(tmp_path):
     data.fetch("trips")
     with data.cache_only():
         assert data.fetch("trips", force=True).data == {"items": [{"tripID": "t1"}]} and len(calls) == 1
+
+
+def test_cache_start_keeps_json_files_it_did_not_write(tmp_path):
+    (tmp_path / "notes.json").write_text("{}")
+    (tmp_path / "profile.0123456789abcdef.json").write_text("{}")     # an old plain-JSON cache file
+    DiskCache(tmp_path)
+    assert (tmp_path / "notes.json").exists()
+    assert not (tmp_path / "profile.0123456789abcdef.json").exists()
+
+
+def test_a_read_in_flight_during_a_write_is_not_cached(tmp_path):
+    holder = {}
+
+    class Client:
+        def trips(self, **kw):
+            holder["data"].mutate("trip-delete", "t1")          # the delete lands while this read runs
+            return {"items": [{"tripID": "t1"}]}
+
+        def trip_delete(self, trip_id):
+            return {"deleted": True}
+
+    data = DataClient(Client(), cache=DiskCache(tmp_path))
+    holder["data"] = data
+    first = data.fetch("trips")
+    assert first.data["items"][0]["tripID"] == "t1"
+    assert data.cache.get(DiskCache.key("trips")) is None              # the stale answer was not stored
+
+
+def test_clear_cache_clears_the_api_url_servers_own_cache(tmp_path, monkeypatch):
+    import dc_tui
+    from dc_tui.cache import DiskCache as DC_
+    default, other = DC_(tmp_path / "default"), DC_(tmp_path / "api-x")
+    default.set(DC_.key("profile"), "profile", {"a": 1})
+    other.set(DC_.key("profile"), "profile", {"b": 2})
+    dc_tui.clear_cache(tmp_path / "api-x")
+    assert DC_(tmp_path / "api-x").get(DC_.key("profile")) is None
+    assert DC_(tmp_path / "default").get(DC_.key("profile")) is not None
+
+
+def test_trip_form_keeps_the_picked_place_when_the_box_echoes_its_name():
+    pytest.importorskip("textual", minversion="6.0")
+    from types import SimpleNamespace
+    from dc_tui.forms import TripForm
+    form = TripForm.__new__(TripForm)
+    form.place_id, form.place_name = "p1", "Lisbon"
+    TripForm.on_input_changed(form, SimpleNamespace(input=SimpleNamespace(id="place"), value="Lisbon"))
+    assert form.place_id == "p1"                                   # typed "Lis", picked "Lisbon": still picked

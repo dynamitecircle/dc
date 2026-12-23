@@ -23,6 +23,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import zlib
 import threading
 import time
@@ -99,6 +100,8 @@ def cache_dir() -> Path:
 
 _MAGIC = b"DCC1"
 _SUFFIX = ".bin"
+#: Plain-JSON files earlier versions wrote: `<command slug>.<16 hex>.json` (see DiskCache.key).
+_OLD_CACHE_FILE = re.compile(r"^[A-Za-z0-9_-]{1,40}\.[0-9a-f]{16}\.json$")
 
 
 def _keys(secret: str) -> "tuple[bytes, bytes]":
@@ -195,7 +198,8 @@ class DiskCache:
         if self._disk_ok:                       # earlier versions wrote plain JSON — remove it
             try:
                 for old in self.root.glob("*.json"):
-                    old.unlink()
+                    if _OLD_CACHE_FILE.match(old.name):     # only our own old files, never a stranger's JSON
+                        old.unlink()
             except OSError:
                 pass
 

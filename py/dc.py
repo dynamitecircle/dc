@@ -62,6 +62,7 @@ import contextvars
 import inspect
 import json
 import os
+import re
 import sys
 from pathlib import Path
 from urllib import error as urlerror
@@ -202,6 +203,10 @@ EXIT_RATE_LIMITED = 5   # per-minute / per-day budget spent
 EXIT_NETWORK = 6        # could not reach the API
 
 
+#: CSI escape sequences and C0/C1 control characters: never echoed from API text into a table.
+_TERMINAL_CONTROL = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+
+
 def exit_code_for(err: Exception) -> int:
     """The CLI exit code for an exception (documented in README + SKILL.md)."""
     if isinstance(err, UsageError):
@@ -210,11 +215,13 @@ def exit_code_for(err: Exception) -> int:
         return EXIT_NETWORK
     code = (getattr(err, "code", "") or "").lower()
     text = str(err).lower()
-    if code in ("validation_error", "invalid_request", "q_required") or code.startswith("invalid_"):
-        return EXIT_USAGE
-    if code in ("unauthorized", "forbidden", "invalid_api_key", "api_key_revoked") or code.endswith("_required") \
+    # auth first: `invalid_api_key` would otherwise match the `invalid_` usage prefix
+    if code in ("unauthorized", "forbidden", "invalid_api_key", "api_key_revoked") \
+            or (code.endswith("_required") and code != "q_required") \
             or "missing required environment variable: dc_api_key" in text:
         return EXIT_AUTH
+    if code in ("validation_error", "invalid_request", "q_required") or code.startswith("invalid_"):
+        return EXIT_USAGE
     if code == "not_found" or code.endswith("_not_found"):
         return EXIT_NOT_FOUND
     if code in ("rate_limited", "too_many_requests"):
@@ -1030,6 +1037,11 @@ class Runtime:
         for key, value in item.items():
             if (key.endswith("ID") or key in ("id", "objectID")) and value not in (None, ""):
                 return value
+        for nested in ("profile", "user", "member"):      # e.g. profile-match: {profile: {userID}, …}
+            if isinstance(item.get(nested), dict):
+                found = Runtime._id_of(item[nested])
+                if found not in (None, ""):
+                    return found
         return None
 
     @staticmethod
@@ -1042,7 +1054,10 @@ class Runtime:
         name_keys = ("displayName", "name", "title", "eventName", "roomName", "subject", "body")
         type_keys = ("type", "eventType", "kind", "status", "roomType")
         date_keys = ("startDate", "date", "lastActivityAt", "sentAt", "scheduledAt", "createdAt", "joinedDate")
-        table = [(str(Runtime._id_of(r) or ""), pick(r, name_keys), pick(r, type_keys), pick(r, date_keys)[:10]) for r in rows]
+        # API text can hold terminal escapes; a table cell never passes them through
+        safe = lambda text: _TERMINAL_CONTROL.sub("", text)
+        table = [(safe(str(Runtime._id_of(r) or "")), safe(pick(r, name_keys)), safe(pick(r, type_keys)),
+                  safe(pick(r, date_keys))[:10]) for r in rows]
         if not any(name or kind or date for _, name, kind, date in table):
             return "\n".join(json.dumps(r, ensure_ascii=False, default=str) for r in rows)
         idw = min(28, max([len(t[0]) for t in table] + [2]))
@@ -1162,6 +1177,11 @@ class Runtime:
             print(self._builtin_help(), file=sys.stderr)
             return 2
 
+        if jq_expr is not None:
+            import shutil
+            if not shutil.which("jq"):          # check before the call: a write must not run first
+                print("Usage: --jq needs the `jq` binary on PATH (https://jqlang.org)", file=sys.stderr)
+                return EXIT_USAGE
         if quiet:
             _silence_version_banner()
         try:
@@ -1200,16 +1220,13 @@ class Runtime:
                         print(rid)
             return EXIT_OK
         if jq_expr is not None:
-            import shutil
             import subprocess
-            if not shutil.which("jq"):
-                print("Usage: --jq needs the `jq` binary on PATH (https://jqlang.org)", file=sys.stderr)
-                return EXIT_USAGE
             done = subprocess.run(["jq", jq_expr], input=json.dumps(data_only, ensure_ascii=False, default=str),
                                   text=True, capture_output=True)
             sys.stdout.write(done.stdout)
             if done.returncode:
                 sys.stderr.write(done.stderr)
+                print("(the %s call itself succeeded; only the --jq filter failed)" % cmd_name, file=sys.stderr)
                 return EXIT_USAGE
             return EXIT_OK
         if fmt == "auto":
@@ -3692,7 +3709,8 @@ class DC(Runtime):
         try:
             while True:
                 try:
-                    data = getattr(self.inbox(), "data", None) or {}
+                    data = self.inbox()
+                    data = getattr(data, "data", data) or {}
                 except DCError as e:
                     print("Error: %s" % e, file=sys.stderr)
                     code = exit_code_for(e)

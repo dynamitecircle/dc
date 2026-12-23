@@ -93,6 +93,8 @@ class TripForm(ModalScreen[Optional[Dict[str, Any]]]):
     def on_input_changed(self, event: Input.Changed) -> None:
         if event.input.id != "place":
             return
+        if self.place_id and event.value == self.place_name:
+            return                              # the echo of picking a result, not new typing
         self.place_id = ""
         if self._search_timer is not None:
             self._search_timer.stop()
@@ -105,7 +107,9 @@ class TripForm(ModalScreen[Optional[Dict[str, Any]]]):
         fetched = self.app.data.fetch("places-search", q=query, limit=8)  # type: ignore[attr-defined]
         data = fetched.data if isinstance(fetched.data, dict) else {}
         places = data.get("items") if isinstance(data.get("items"), list) else data.get("places") or []
-        self.app.call_from_thread(self._show_places, [p for p in places if isinstance(p, dict)])
+        # trips take a city only; the API rejects a venue
+        self.app.call_from_thread(self._show_places, [p for p in places if isinstance(p, dict)
+                                                      and (p.get("type") or "city") == "city"])
 
     def _show_places(self, places: List[dict]) -> None:
         options = self.query_one("#places", OptionList)
