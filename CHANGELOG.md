@@ -17,6 +17,8 @@ the public Python API surface (`dc.DC`, `dc.DCError`, `dc.Result`,
 
 ## [Unreleased]
 
+## [2.7.7] - 2026-12-23
+
 ### Added
 - **Output contract** — list results print as a table (ID · name · type · date) in a terminal; piped output stays the same plain JSON as before. New global flags: `--jq <expr>`, `--ids-only`, `--count`, `--quiet` / `-q`.
 - **Exit codes per error class** — `0` ok · `1` error · `2` usage · `3` auth / permission · `4` not found · `5` rate limited · `6` network (`dc.EXIT_*`, `dc.exit_code_for`, `dc.NetworkError`; `DCError.code` carries the API's error code).
