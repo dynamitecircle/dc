@@ -74,5 +74,23 @@ def test_mcp_schema_matches_parser_field_set(command_args):
     assert set(command_args("profile-update")) == set(dc._DCCore._PROFILE_FIELDS)
 
 
+def test_parser_fields_match_pinned_patch_profile_schema():
+    # The client must accept exactly the fields the pinned PATCH /profile contract documents.
+    import json
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    spec = json.loads((root / "contracts" / "openapi.json").read_text())
+    schema = spec["paths"]["/profile"]["patch"]["requestBody"]["content"]["application/json"]["schema"]
+    documented = set(schema["properties"])
+    assert set(dc._DCCore._PROFILE_FIELDS) == documented
+
+    ts = (root / "ts" / "src" / "types.ts").read_text()
+    body = ts.split("export interface ProfileUpdateInput {", 1)[1].split("}", 1)[0]
+    ts_fields = set(re.findall(r"^\s*(\w+)\?:", body, re.M))
+    assert ts_fields == documented
+
+
 def test_no_catch_all_accept_extras(command_args):
     assert "_accept_extras" not in command_args("profile-update")

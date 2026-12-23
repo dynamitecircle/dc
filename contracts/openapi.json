@@ -339,6 +339,26 @@
                     "github": {
                       "type": "string",
                       "description": "GitHub handle. Required for access to the public DC client repo."
+                    },
+                    "bluesky": {
+                      "type": "string",
+                      "description": "Bluesky handle, e.g. `name.bsky.social` or a custom domain."
+                    },
+                    "threads": {
+                      "type": "string",
+                      "description": "Threads handle (no `@`)."
+                    },
+                    "substack": {
+                      "type": "string",
+                      "description": "Substack publication name — the `name` of `name.substack.com`."
+                    },
+                    "tiktok": {
+                      "type": "string",
+                      "description": "TikTok handle (no `@`)."
+                    },
+                    "youtube": {
+                      "type": "string",
+                      "description": "YouTube handle (no `@`)."
                     }
                   },
                   "type": "object"
@@ -514,27 +534,52 @@
                   },
                   "linkedin": {
                     "type": "string",
-                    "description": "LinkedIn username only (no URL prefix). 1-50 chars: letters, digits, `.`, `_`, `-`."
+                    "description": "LinkedIn username (no `@`), or a `linkedin.com/in/<username>` link, stored as the username. 3-100 chars: letters of any script, digits, `-`."
                   },
                   "twitter": {
                     "type": "string",
-                    "description": "Twitter/X username only (no URL prefix). 1-15 chars: letters, digits, `_`."
+                    "description": "Twitter/X username (`@` optional), or a `x.com/<username>` or `twitter.com/<username>` link, stored as the username. 1-15 chars: letters, digits, `_`."
                   },
                   "instagram": {
                     "type": "string",
-                    "description": "Instagram username only (no URL prefix). 1-30 chars: letters, digits, `.`, `_`."
+                    "description": "Instagram username (`@` optional), or an `instagram.com/<username>` link, stored as the username. 1-30 chars: letters, digits, `.`, `_`; no leading, trailing or double dot."
                   },
                   "facebook": {
                     "type": "string",
-                    "description": "Facebook username only (no URL prefix). 5-50 chars: letters, digits, `.`."
+                    "description": "Facebook username (no `@`), or a `facebook.com/<username>` or `fb.com/<username>` link, stored as the username. 5-50 chars: letters, digits, `.`; no double dot. `profile.php` links are rejected."
                   },
                   "focusmate": {
                     "type": "string",
-                    "description": "Focusmate username only (no URL prefix). 3-50 chars: letters, digits, `_`, `-`."
+                    "description": "Focusmate username (no `@`), or an `app.focusmate.com/user/<username>` or `focusmate.com/user/<username>` link, stored as the username. 3-50 chars: letters, digits, `_`, `-`."
                   },
                   "github": {
                     "type": "string",
-                    "description": "GitHub username only (no URL prefix). 1-39 chars per GitHub's rules: letters, digits, `-`. Required to be granted access to the public DC client repo — set this to opt in."
+                    "description": "GitHub username (`@` optional), or a `github.com/<username>` link, stored as the username. 1-39 chars: letters, digits and single inner `-`. Required to be granted access to the public DC client repo — set this to opt in."
+                  },
+                  "bluesky": {
+                    "type": "string",
+                    "description": "Bluesky handle: `name.bsky.social` or your custom-domain handle. `@handle` and a `bsky.app/profile/<handle>` link are accepted and stored as the bare handle (lower-cased). Input up to 512 chars; the handle itself up to 253.",
+                    "example": "jane.bsky.social"
+                  },
+                  "threads": {
+                    "type": "string",
+                    "description": "Threads handle. `@handle` and a `threads.com/@handle` or `threads.net/@handle` link are accepted and stored as the bare handle.",
+                    "example": "janedoe"
+                  },
+                  "substack": {
+                    "type": "string",
+                    "description": "Substack publication: `name` or its root address `name.substack.com` (`https://` optional, trailing slash ok), stored as `name` (lower-cased). Post links, custom domains and `substack.com/@profile` links are rejected with a 400.",
+                    "example": "janedoe"
+                  },
+                  "tiktok": {
+                    "type": "string",
+                    "description": "TikTok handle. `@handle` and a `tiktok.com/@handle` link are accepted and stored as the bare handle.",
+                    "example": "janedoe"
+                  },
+                  "youtube": {
+                    "type": "string",
+                    "description": "YouTube handle. `@handle` and a `youtube.com/@handle` link are accepted and stored as the bare handle. Letters (with their combining marks) and digits of any script plus `.`, `_`, `-`, 3-30 chars. Legacy `channel/`, `c/` and `user/` links are rejected with a 400 — find your @handle in YouTube Studio under Customization.",
+                    "example": "janedoe"
                   },
                   "whatsApp": {
                     "type": "string",
