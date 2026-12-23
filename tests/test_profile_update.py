@@ -49,6 +49,19 @@ def test_bad_boolean_value_rejected():
         _fields(["--peopleOfInterestIsPrivate=maybe"])
 
 
+def test_new_social_fields_accepted():
+    assert _fields([
+        "--bluesky=jane.bsky.social", "--threads=janedoe", "--substack=janedoe",
+        "--tiktok=janedoe", "--youtube=janedoe",
+    ]) == {
+        "bluesky":  "jane.bsky.social",
+        "threads":  "janedoe",
+        "substack": "janedoe",
+        "tiktok":   "janedoe",
+        "youtube":  "janedoe",
+    }
+
+
 def test_every_declared_field_is_accepted():
     for name in dc._DCCore._PROFILE_FIELDS:
         value = "true" if name in dc._DCCore._PROFILE_BOOL_FIELDS else "x"
