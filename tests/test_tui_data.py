@@ -255,6 +255,7 @@ def test_run_help_and_clear_cache_paths(monkeypatch, capsys, tmp_path):
     import dc
     import dc_tui
     monkeypatch.setenv("DC_CACHE_DIR", str(tmp_path))
+    monkeypatch.setattr(dc_tui, "textual_problem", lambda: "")   # --help needs no Textual
     assert dc_tui.run(dc.DC, ["--help"]) == 0
     assert "usage: dc term" in capsys.readouterr().out
     dc_tui.clear_cache()
@@ -264,14 +265,14 @@ def test_run_help_and_clear_cache_paths(monkeypatch, capsys, tmp_path):
 # ── screen helpers (pure functions, no Textual app needed) ────────────
 
 def test_listing_plain_strips_html_and_collapses_whitespace():
-    pytest.importorskip("textual")
+    pytest.importorskip("textual", minversion="6.0")
     from dc_tui.listing import plain
     assert plain("<p>Hello&nbsp;<b>world</b></p>\n\n  again", True) == "Hello world again"
     assert plain("  a   b ") == "a b"
 
 
 def test_events_time_and_day_helpers():
-    pytest.importorskip("textual")
+    pytest.importorskip("textual", minversion="6.0")
     from dc_tui.events import _day_label, _hhmm, _is_global
     assert _hhmm("2026-10-22T09:30:00+07:00") == "09:30"
     assert _hhmm("14:05") == "14:05"
@@ -281,21 +282,21 @@ def test_events_time_and_day_helpers():
 
 
 def test_people_flatten_search_hit():
-    pytest.importorskip("textual")
+    pytest.importorskip("textual", minversion="6.0")
     from dc_tui.people import _flatten
     assert _flatten({"profile": {"userID": "1", "displayName": "A"}, "score": 0.9})["_score"] == 0.9
     assert _flatten({"userID": "2"})["userID"] == "2"
 
 
 def test_every_section_has_a_real_screen():
-    pytest.importorskip("textual")
+    pytest.importorskip("textual", minversion="6.0")
     from dc_tui.app import SCREEN_CLASSES
     from dc_tui.screens import SECTIONS
     assert {s.id for s in SECTIONS} == set(SCREEN_CLASSES)
 
 
 def test_events_global_vs_local_split():
-    pytest.importorskip("textual")
+    pytest.importorskip("textual", minversion="6.0")
     from dc_tui.events import _is_global
     assert _is_global({"eventType": "dcbkk"}) and _is_global({"eventType": "dc-black"})
     assert _is_global({"eventType": "dc-chapter-event"})                  # GlobalEventList in shared/enum.ts
@@ -320,7 +321,7 @@ def test_dates_are_zero_padded_with_year():
 
 
 def test_locator_grouping_helpers():
-    pytest.importorskip("textual")
+    pytest.importorskip("textual", minversion="6.0")
     from dc_tui.locator import _group_by_event, _group_by_member, _name_list
     a, b = {"userID": "1", "displayName": "Ann"}, {"userID": "2", "displayName": "Bo"}
     groups = _group_by_member([{"tripID": "t2", "member": a, "startDate": "2026-11-01"},
@@ -337,7 +338,7 @@ def test_locator_grouping_helpers():
 
 
 def test_announcement_channel_resolves_from_url():
-    pytest.importorskip("textual")
+    pytest.importorskip("textual", minversion="6.0")
     from dc_tui.screens import _announcement_channel
     a = {"announcementURL": "https://dc.dynamitecircle.com/channel/yUoLEhfJb4JSJptyZ1O6/message/TBK"}
     assert _announcement_channel(a, {"yUoLEhfJb4JSJptyZ1O6": "DC Announcements"}) == "DC Announcements"
@@ -346,7 +347,7 @@ def test_announcement_channel_resolves_from_url():
 
 
 def test_reply_prefix_is_split_out():
-    pytest.importorskip("textual")
+    pytest.importorskip("textual", minversion="6.0")
     from dc_tui.rooms import _split_reply
     assert _split_reply("▌ Replying to Sharif ElKomi in SaaS The app generates reports") == ("The app generates reports", "Sharif ElKomi")
     assert _split_reply("plain message") == ("plain message", None)
@@ -399,7 +400,7 @@ def test_flags_are_wrapped_in_a_default_foreground_span():
 
 
 def test_date_cells_right_align_in_every_format_but_names_do_not():
-    pytest.importorskip("textual")
+    pytest.importorskip("textual", minversion="6.0")
     from dc_tui.listing import _DATE_CELL
     for text in ("05 Oct 2026", "22–25 Oct 2026", "30 Sep – 02 Oct 2026", "Jul 2027", "08 Oct 2026 15:00"):
         assert _DATE_CELL.match(text), text
@@ -408,7 +409,7 @@ def test_date_cells_right_align_in_every_format_but_names_do_not():
 
 
 def test_button_rows_wrap_to_width():
-    pytest.importorskip("textual")
+    pytest.importorskip("textual", minversion="6.0")
     from dc_tui.listing import _wrap_buttons
     labels = ["Mark read", "Mute", "Pin", "Archive", "Unsubscribe", "Open on web"]
     rows = _wrap_buttons(labels, 50)
@@ -435,7 +436,7 @@ def test_say_count_matches_the_web_str_helper():
 
 
 def test_locator_dates_follow_the_event_not_the_ticket_copy():
-    pytest.importorskip("textual")
+    pytest.importorskip("textual", minversion="6.0")
     from dc_tui import locator
     locator._EVENTS.clear()
     locator._EVENTS["bcn"] = {"eventID": "bcn", "startDate": "2027-07-26", "endDate": "2027-07-30", "isDateConfirmed": False}
@@ -459,7 +460,7 @@ def test_profile_fields_strip_editor_html():
 
 
 def test_search_message_titles_drop_the_reply_quote():
-    pytest.importorskip("textual")
+    pytest.importorskip("textual", minversion="6.0")
     from dc_tui.search import _title
     hit = {"_kind": "messages", "roomName": "International Tax & Finance",
            "body": "▌ Replying to Gert Jan van Hardeveld in International Tax & Finance Thanks, that helps"}
@@ -469,7 +470,7 @@ def test_search_message_titles_drop_the_reply_quote():
 
 
 def test_attachments_say_what_they_are():
-    pytest.importorskip("textual")
+    pytest.importorskip("textual", minversion="6.0")
     from dc_tui.rooms import attachment_label
     assert attachment_label("image", "") == "📷 Image"
     assert attachment_label("video", "clip") == "🎬 Video"
@@ -480,7 +481,7 @@ def test_attachments_say_what_they_are():
 
 
 def test_attachment_links_come_from_the_api_or_the_html():
-    pytest.importorskip("textual")
+    pytest.importorskip("textual", minversion="6.0")
     from dc_tui.rooms import attachment_url
     assert attachment_url({"attachment": {"url": "https://cdn/x.jpg"}}, "") == "https://cdn/x.jpg"
     assert attachment_url({}, '<p><img src="https://cdn/y.png"></p>') == "https://cdn/y.png"

@@ -7,7 +7,7 @@ import os
 
 import pytest
 
-textual = pytest.importorskip("textual")
+textual = pytest.importorskip("textual", minversion="6.0")   # the [term] floor
 
 from textual.widgets import Button, DataTable, Tabs  # noqa: E402
 
