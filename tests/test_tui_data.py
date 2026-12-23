@@ -542,12 +542,11 @@ def test_cache_only_answers_from_the_cache_without_the_network(tmp_path):
         assert data.fetch("trips", force=True).data == {"items": [{"tripID": "t1"}]} and len(calls) == 1
 
 
-def test_cache_start_keeps_json_files_it_did_not_write(tmp_path):
+def test_cache_start_never_deletes_files_it_did_not_write(tmp_path):
     (tmp_path / "notes.json").write_text("{}")
-    (tmp_path / "profile.0123456789abcdef.json").write_text("{}")     # an old plain-JSON cache file
-    DiskCache(tmp_path)
-    assert (tmp_path / "notes.json").exists()
-    assert not (tmp_path / "profile.0123456789abcdef.json").exists()
+    (tmp_path / "manifest.0123456789abcdef.json").write_text("{}")    # even one shaped like a cache name
+    DiskCache(tmp_path).clear()
+    assert (tmp_path / "notes.json").exists() and (tmp_path / "manifest.0123456789abcdef.json").exists()
 
 
 def test_a_read_in_flight_during_a_write_is_not_cached(tmp_path):
@@ -587,3 +586,11 @@ def test_trip_form_keeps_the_picked_place_when_the_box_echoes_its_name():
     form.place_id, form.place_name = "p1", "Lisbon"
     TripForm.on_input_changed(form, SimpleNamespace(input=SimpleNamespace(id="place"), value="Lisbon"))
     assert form.place_id == "p1"                                   # typed "Lis", picked "Lisbon": still picked
+
+
+def test_api_cache_names_never_collide():
+    from dc_tui import api_cache_name
+    names = {api_cache_name(u) for u in ("https://api-dev.example.com", "https://api.dev.example.com",
+                                         "http://localhost:21003", "http://localhost:21004")}
+    assert len(names) == 4
+    assert api_cache_name("http://localhost:21003/") == api_cache_name("http://localhost:21003")

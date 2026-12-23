@@ -1059,7 +1059,7 @@ class Runtime:
         table = [(safe(str(Runtime._id_of(r) or "")), safe(pick(r, name_keys)), safe(pick(r, type_keys)),
                   safe(pick(r, date_keys))[:10]) for r in rows]
         if not any(name or kind or date for _, name, kind, date in table):
-            return "\n".join(json.dumps(r, ensure_ascii=False, default=str) for r in rows)
+            return "\n".join(_TERMINAL_CONTROL.sub("", json.dumps(r, ensure_ascii=False, default=str)) for r in rows)
         idw = min(28, max([len(t[0]) for t in table] + [2]))
         tw = min(16, max([len(t[2]) for t in table] + [4]))
         dw = 10 if any(t[3] for t in table) else 0
@@ -1177,7 +1177,7 @@ class Runtime:
             print(self._builtin_help(), file=sys.stderr)
             return 2
 
-        if jq_expr is not None:
+        if jq_expr is not None and not (quiet or count_only or ids_only):   # only when jq will run
             import shutil
             if not shutil.which("jq"):          # check before the call: a write must not run first
                 print("Usage: --jq needs the `jq` binary on PATH (https://jqlang.org)", file=sys.stderr)
@@ -3718,17 +3718,20 @@ class DC(Runtime):
                         return code
                     _time.sleep(every)
                     continue
+                current = {}                    # a room that was read drops out of the response: its count is 0
                 for room in self._list_of(data) or []:
                     if not isinstance(room, dict):
                         continue
                     rid, count = room.get("roomID"), int(room.get("badgeCount") or room.get("unreadCount") or 0)
+                    current[rid] = count
                     if count > seen.get(rid, 0) and not first:
-                        print("%s  %s  +%d new" % (_time.strftime("%H:%M"), room.get("roomName") or room.get("name") or rid,
-                                                   count - seen.get(rid, 0)), flush=True)
-                    seen[rid] = count
+                        name = _TERMINAL_CONTROL.sub("", str(room.get("roomName") or room.get("name") or rid))
+                        print("%s  %s  +%d new" % (_time.strftime("%H:%M"), name, count - seen.get(rid, 0)), flush=True)
+                seen = current
                 if first:
-                    total = sum(seen.values())
-                    print("%d unread right now" % total, flush=True)
+                    extra = data.get("extra") if isinstance(data, dict) and isinstance(data.get("extra"), dict) else {}
+                    total = (data.get("totalUnread") if isinstance(data, dict) else None) or extra.get("totalUnread")
+                    print("%d unread right now" % int(total if total is not None else sum(seen.values())), flush=True)
                     first = False
                 _time.sleep(every)
         except KeyboardInterrupt:

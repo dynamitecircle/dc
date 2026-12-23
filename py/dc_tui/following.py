@@ -124,12 +124,12 @@ class FollowingScreen(ListDetailScreen):
         super().action_open_detail()
 
     def action_view_person(self) -> None:
-        item = self._detail_item or self.selected()
+        item = self.target_item()
         if item is not None:
             self.app.open_person(dict(item))  # type: ignore[attr-defined]
 
     def action_unfollow(self) -> None:
-        item = self._detail_item or self.selected()
+        item = self.target_item()
         if item is None:
             return
         if self.list_tab == "chapters":
@@ -144,7 +144,7 @@ class FollowingScreen(ListDetailScreen):
             self.refresh_data(force=True)
 
     def current_url(self) -> str:
-        item = self._detail_item or self.selected() or {}
+        item = self.target_item() or {}
         if self.list_tab == "people" and item.get("userName"):
             return item.get("profileURL") or "%s/profile/%s" % (WEB_APP, item["userName"])
         return self.URL
@@ -236,10 +236,10 @@ class NewTripsScreen(ListDetailScreen):
         self.action_view_person()
 
     def action_view_person(self) -> None:
-        item = self._detail_item or self.selected()
+        item = self.target_item()
         if item is not None and self._member(item):
             self.app.open_person(dict(self._member(item)))  # type: ignore[attr-defined]
 
     def current_url(self) -> str:
-        item = self._detail_item or self.selected() or {}
+        item = self.target_item() or {}
         return item.get("shortURL") or item.get("tripURL") or self.URL

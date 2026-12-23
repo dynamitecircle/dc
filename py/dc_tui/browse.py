@@ -95,17 +95,17 @@ class BrowseScreen(ListDetailScreen):
         return lines
 
     def action_subscribe(self) -> None:
-        item = self._detail_item or self.selected()
+        item = self.target_item()
         if item is not None:
             self.mutate("room-subscribe", item.get("roomID"), ok_text="subscribed to %s" % (item.get("name") or "room"))
 
     def action_unsubscribe(self) -> None:
-        item = self._detail_item or self.selected()
+        item = self.target_item()
         if item is not None:
             self.mutate("room-unsubscribe", item.get("roomID"), ok_text="unsubscribed from %s" % (item.get("name") or "room"))
 
     def action_open_in_inbox(self) -> None:
-        item = self._detail_item or self.selected()
+        item = self.target_item()
         if item is not None:
             self.app.open_in_section("rooms", str(item.get("roomID")))  # type: ignore[attr-defined]
 

@@ -103,6 +103,7 @@ class DataClient:
         self._inflight: Dict[str, threading.Lock] = {}
         self._inflight_guard = threading.Lock()
         self._generation = 0                 # bumped by every write that invalidates
+        self._store_lock = threading.Lock()  # generation check + store vs. bump + invalidate
         self._local = threading.local()
         self._attach_header_observer()
 
@@ -213,10 +214,11 @@ class DataClient:
             data = getattr(result, "data", result)  # unwrap dc.Result
             if command == "limits":
                 self.budget.observe_limits(data)
-            if generation != self._generation:      # a write landed meanwhile: this answer may be stale
-                return Fetched(command, data, from_cache=False, stale=False, age=0.0,
-                               error=None, fetched_at=self._clock())
-            entry = self.cache.set(key, command, data)
+            with self._store_lock:
+                if generation != self._generation:  # a write landed meanwhile: this answer may be stale
+                    return Fetched(command, data, from_cache=False, stale=False, age=0.0,
+                                   error=None, fetched_at=self._clock())
+                entry = self.cache.set(key, command, data)
             return Fetched(command, data, from_cache=False, stale=False, age=0.0,
                            error=None, fetched_at=entry.stored_at)
 
@@ -246,8 +248,8 @@ class DataClient:
         data = getattr(result, "data", result)
         targets = tuple(invalidate) if invalidate is not None else INVALIDATES.get(command, ())
         if targets:
-            with self._inflight_guard:
-                self._generation += 1        # a read already in flight must not re-store old data
-            self.cache.invalidate(targets)
+            with self._store_lock:           # a read already in flight must not re-store old data
+                self._generation += 1
+                self.cache.invalidate(targets)
         return Fetched(command, data, from_cache=False, stale=False, age=0.0,
                        error=None, fetched_at=now, args=args)

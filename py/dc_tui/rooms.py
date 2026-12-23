@@ -322,7 +322,7 @@ class RoomsScreen(ListDetailScreen):
 
     # ── actions ───────────────────────────────────────────────────────
     def action_room(self, command: str, done: str) -> None:
-        item = self._detail_item or self.selected()
+        item = self.target_item()
         if item is None:
             return
         self.mutate(command, item.get("roomID"), ok_text="%s %s" % (self.title_of(item), done))
@@ -340,7 +340,7 @@ class RoomsScreen(ListDetailScreen):
 
     def action_view_participant(self) -> None:
         """A DM's other person, in the terminal's People view."""
-        item = self._detail_item or self.selected() or {}
+        item = self.target_item() or {}
         person = item.get("participant") if isinstance(item.get("participant"), dict) else None
         if person:
             self.app.open_person(dict(person))  # type: ignore[attr-defined]
@@ -447,14 +447,14 @@ class RoomsScreen(ListDetailScreen):
         super()._queue_detail(item)
 
     def action_mark_read(self) -> None:
-        item = self._detail_item or self.selected()
+        item = self.target_item()
         if item is not None:
             self._unread[item.get("roomID")] = 0          # the button flips to Mark unread at once
             self._sync_actions()
             self.mutate("room-read", item.get("roomID"), ok_text="%s marked read" % self.title_of(item))
 
     def action_mark_unread(self) -> None:
-        item = self._detail_item or self.selected()
+        item = self.target_item()
         if item is not None:
             self._unread[item.get("roomID")] = max(1, self._unread.get(item.get("roomID"), 0))
             self._sync_actions()

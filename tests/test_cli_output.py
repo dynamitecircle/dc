@@ -149,10 +149,10 @@ def test_watch_counts_unread_and_reports_new_messages(monkeypatch, capsys):
     import time
     monkeypatch.setenv("DC_API_KEY", "dk_test")
     polls = iter([
-        {"rooms": [{"roomID": "a", "roomName": "SaaS", "badgeCount": 4}]},
-        {"rooms": [{"roomID": "a", "roomName": "SaaS", "badgeCount": 6}]},
-        {"rooms": [{"roomID": "a", "roomName": "SaaS", "badgeCount": 0}]},
-        {"rooms": [{"roomID": "a", "roomName": "SaaS", "badgeCount": 1}]},
+        {"items": [{"roomID": "a", "roomName": "SaaS", "badgeCount": 4}], "extra": {"totalUnread": 9}},
+        {"items": [{"roomID": "a", "roomName": "SaaS", "badgeCount": 6}]},
+        {"items": []},                                  # read: the API drops the room from the list
+        {"items": [{"roomID": "a", "roomName": "Saa\x1b[2JS", "badgeCount": 1}]},
     ])
     client = dc.DC()
     monkeypatch.setattr(client, "inbox", lambda *a, **k: next(polls))
@@ -166,5 +166,18 @@ def test_watch_counts_unread_and_reports_new_messages(monkeypatch, capsys):
     monkeypatch.setattr(time, "sleep", fake_sleep)
     assert client.run_watch([]) == 0
     out = capsys.readouterr().out
-    assert "4 unread right now" in out
-    assert "SaaS  +2 new" in out and "SaaS  +1 new" in out
+    assert "9 unread right now" in out                 # the all-room total, not just this page
+    assert "SaaS  +2 new" in out and "SaaS  +1 new" in out and "\x1b" not in out
+
+
+def test_jq_preflight_skipped_when_count_or_quiet_wins(stub, capsys, monkeypatch):
+    import shutil
+    monkeypatch.setattr(shutil, "which", lambda name: None)
+    stub["/rooms"] = {"ok": True, "data": {"rooms": ROOMS["items"]}}
+    assert run(capsys, "rooms", "--count", "--jq", ".")[:2] == (0, "2\n")
+    assert run(capsys, "rooms", "--quiet", "--jq", ".") == (0, "", "")
+
+
+def test_table_json_fallback_strips_terminal_escapes():
+    out = dc.Runtime._table([{"zzz": "a\x1b[2Jb\x9bc"}])
+    assert "\x1b" not in out and "\x9b" not in out

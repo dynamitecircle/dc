@@ -72,8 +72,7 @@ def run(dc: Any, argv: Optional[Sequence[str]] = None) -> int:
         del argv[i:i + 2]
 
     # a separate cache per API host, so dev and production data never mix
-    root = cache_dir() / ("api-" + re.sub(r"[^A-Za-z0-9]+", "-", api_url.split("//", 1)[-1]).strip("-")) \
-        if api_url else None
+    root = cache_dir() / api_cache_name(api_url) if api_url else None
     if "--clear-cache" in argv:
         clear_cache(root)
 
@@ -118,6 +117,14 @@ def _tmux_flags() -> None:
         os.environ["DC_TUI_FLAGS"] = "1"
     except (OSError, subprocess.SubprocessError):
         return
+
+
+def api_cache_name(api_url: str) -> str:
+    """The cache folder for an --api-url server: readable host + a hash of the whole
+    URL, so `api-dev.x` and `api.dev.x` (or two ports, or two paths) never share one."""
+    import hashlib
+    host = re.sub(r"[^A-Za-z0-9]+", "-", api_url.split("//", 1)[-1]).strip("-")[:40]
+    return "api-%s-%s" % (host, hashlib.sha1(api_url.rstrip("/").encode("utf-8")).hexdigest()[:10])
 
 
 def clear_cache(root: Any = None) -> None:

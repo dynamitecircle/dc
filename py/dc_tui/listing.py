@@ -632,6 +632,13 @@ class ListDetailScreen(DCScreen):
             return None
         return self._keys.get(str(key))
 
+    def target_item(self) -> Optional[dict]:
+        """What an action is for: the item whose detail is on screen (always in two-pane
+        mode, only while it is open in one-pane mode), else the highlighted row."""
+        if self._detail_item is not None and (self.two_pane or self._detail_open):
+            return self._detail_item
+        return self.selected()
+
     def _select_row(self, index: int) -> None:
         table = self.query_one("#list", DataTable)
         if table.row_count:

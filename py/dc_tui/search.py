@@ -190,7 +190,7 @@ class SearchScreen(ListDetailScreen):
 
     def action_open_hit(self) -> None:
         self.action_open_detail()
-        item = self._detail_item or self.selected()
+        item = self.target_item()
         if item is None:
             return
         kind = item.get("_kind")
