@@ -12,6 +12,8 @@ Two guards, parametrized over the whole command surface:
    against the "command rejects its own declared flags" regression
    (the original Jeff Ritger / `267fad2` bug) across all commands at once.
 """
+
+from __future__ import annotations
 import inspect
 
 import pytest

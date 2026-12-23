@@ -30,6 +30,29 @@ the public Python API surface (`dc.DC`, `dc.DCError`, `dc.Result`,
 - Pinned contract (`contracts/openapi.json`) picks up the new `GET` and
   `PATCH /profile` field descriptions.
 
+## [2.7.7] - 2026-12-23
+
+### Added
+- **Output contract** — list results print as a table (ID · name · type · date) in a terminal; piped output stays the same plain JSON as before. New global flags: `--jq <expr>`, `--ids-only`, `--count`, `--quiet` / `-q`.
+- **Exit codes per error class** — `0` ok · `1` error · `2` usage · `3` auth / permission · `4` not found · `5` rate limited · `6` network (`dc.EXIT_*`, `dc.exit_code_for`, `dc.NetworkError`; `DCError.code` carries the API's error code).
+- **`dc doctor`** — one-line checks for the API key, connection, rate limits, Python and the optional extras.
+- **`dc setup claude|codex|gemini [--apply]`** — register the `dc` MCP server with an AI agent.
+- **`dc open [page|url]`** and **`dc watch [--every SECONDS]`**.
+- **`dc term`** — DC Terminal, the interactive terminal app (`pip install 'dynamitecircle[term]'`), covering inbox, events, Locator, trips, profiles, search, your profile and a Notifications tab (push and email per kind of activity, the Friday Locator email, followed discussion categories, alert digests and muted rooms). `dc tui` and the `[tui]` extra still work.
+
+### Fixed
+- A missing positional argument is a usage error (exit 2), not a Python traceback.
+- `dc term` and `dc doctor` report a Textual older than 6.0 instead of failing later.
+- `dc term` Search: letters typed after clicking the Search tab go into the search box instead of running shortcuts (`o` opened the browser, `q` quit).
+- `dc watch` counts unread messages again (it always reported 0).
+- `--jq` checks for the `jq` binary before the command runs, so a write never happens before a usage error. `invalid_api_key` exits with the auth code (3), `--ids-only` finds IDs nested in a `profile` (`profile-match`), and the terminal table strips escape characters from API text.
+- `dc term`: starting it no longer deletes unrelated `.json` files in `DC_CACHE_DIR`; picking a trip destination keeps it (and only cities are offered); trip actions act on the trip open in the detail pane; a read that was in flight during a change no longer brings back deleted data; quick room toggles keep to their own room; an Events tab reads on past pages with no events for it; `dc --api-url URL term` and `--clear-cache` use that server's own cache.
+- `rooms --type` lists the type names the API uses (`dm`, `quick-question`); the older `direct` and `activity` still work.
+
+### Changed
+- **Python 3.9 works again** (3.10 was required since 2.7.1), so the CLI, the library and `dc term` run on the Python that ships with macOS. MCP server mode still needs Python 3.10+ because the `mcp` package does; on 3.9 the `[mcp]` extra installs nothing and `--mcp` says so. CI tests 3.9 through uv.
+- Tracks Member API 2.7.7. Free events can cap attendance: a new `yes` on a full event returns `event_full` and a new `maybe` on a capped event returns `maybe_disabled`. `event-meetups` lists unscheduled meetups first, and `profile-match` puts DCers based in a chapter city named in the query first.
+
 ## [2.7.1] - 2026-12-08
 
 ### Changed

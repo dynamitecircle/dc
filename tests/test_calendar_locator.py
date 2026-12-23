@@ -1,4 +1,6 @@
 """calendar-update + locator-settings-update — closed-set toggle validation."""
+
+from __future__ import annotations
 import pytest
 
 import dc

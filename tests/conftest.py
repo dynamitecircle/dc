@@ -4,6 +4,8 @@ These tests never touch the network. They import the single-file client
 (``py/dc.py``) as ``dc`` and exercise the argument parsers, request-body
 construction, and MCP ``args=`` schemas directly.
 """
+
+from __future__ import annotations
 import inspect
 import os
 import sys
@@ -12,6 +14,8 @@ import pytest
 
 # Make ``import dc`` work whether or not pytest's pythonpath is configured.
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "py"))
+sys.path.insert(0, os.path.dirname(__file__))
+os.environ["DC_TUI_FLAGS"] = "1"          # tests assert real flags even when run inside tmux
 import dc  # noqa: E402
 
 
