@@ -1,4 +1,6 @@
 """trip-create / trip-update — top-level `note` support (HS 3339048660)."""
+
+from __future__ import annotations
 import pytest
 
 import dc

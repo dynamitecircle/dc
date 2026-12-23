@@ -32,6 +32,7 @@ the public Python API surface (`dc.DC`, `dc.DCError`, `dc.Result`,
 - `rooms --type` lists the type names the API uses (`dm`, `quick-question`); the older `direct` and `activity` still work.
 
 ### Changed
+- **Python 3.9 works again** (3.10 was required since 2.7.1), so the CLI, the library and `dc term` run on the Python that ships with macOS. MCP server mode still needs Python 3.10+ because the `mcp` package does; on 3.9 the `[mcp]` extra installs nothing and `--mcp` says so. CI tests 3.9 through uv.
 - Tracks Member API 2.7.7. Free events can cap attendance: a new `yes` on a full event returns `event_full` and a new `maybe` on a capped event returns `maybe_disabled`. `event-meetups` lists unscheduled meetups first, and `profile-match` puts DCers based in a chapter city named in the query first.
 
 ## [2.7.1] - 2026-12-08

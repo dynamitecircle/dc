@@ -3622,8 +3622,8 @@ class DC(Runtime):
         worst = EXIT_OK
         def line(ok, label, detail=""):
             print("%s %-14s %s" % ("✓" if ok else "✗", label, detail))
-        py_ok = sys.version_info >= (3, 10)
-        line(py_ok, "python", platform.python_version() + ("" if py_ok else " — 3.10 or newer is needed"))
+        py_ok = sys.version_info >= (3, 9)
+        line(py_ok, "python", platform.python_version() + ("" if py_ok else " — 3.9 or newer is needed"))
         key = os.environ.get("DC_API_KEY") or ""
         line(bool(key), "api key", ("dk_…%s (from %s)" % (key[-4:], self.env_path)) if key
              else "missing — run: dc setup --api-key dk_<api-key>")
@@ -3791,6 +3791,14 @@ class DC(Runtime):
     def run_mcp(self) -> int:
         """Run as an MCP server over stdio. Requires `pip install mcp`."""
         if not _MCP_AVAILABLE:
+            if sys.version_info < (3, 10):
+                print(
+                    "MCP mode needs Python 3.10 or newer (the 'mcp' package does not "
+                    "support %d.%d). The CLI, library and dc term work on this Python."
+                    % sys.version_info[:2],
+                    file=sys.stderr,
+                )
+                return 1
             print(
                 "MCP mode requires the optional 'mcp' package.\n"
                 "Install it with: pip install -r py/requirements.txt\n"

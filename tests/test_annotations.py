@@ -7,6 +7,8 @@ let a client auto-approve a mutation. `test_write_set_matches_http_verbs`
 re-derives the write set straight from the source (GET = read, everything else
 = write) and fails if `_WRITE_COMMANDS` drifts from reality.
 """
+
+from __future__ import annotations
 import ast
 import inspect
 import os

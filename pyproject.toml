@@ -15,7 +15,7 @@ build-backend = "hatchling.build"
 name = "dynamitecircle"
 description = "Official Python client for the public Dynamite Circle Member API. CLI, library, Agent Skill, and MCP server in one file."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.9"
 license = { file = "LICENSE" }
 authors = [
   { name = "Dynamite Circle", email = "team@dynamitecircle.com" },
@@ -27,10 +27,12 @@ classifiers = [
   "License :: OSI Approved :: MIT License",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Topic :: Software Development :: Libraries :: Python Modules",
   "Topic :: Internet :: WWW/HTTP",
 ]
@@ -43,8 +45,9 @@ dynamic = ["version"]
 
 [project.optional-dependencies]
 # `pip install dynamitecircle[mcp]` enables --mcp server mode.
-# CLI / library use needs nothing beyond the stdlib.
-mcp = ["mcp>=0.9.0"]
+# CLI / library use needs nothing beyond the stdlib. The MCP SDK needs
+# Python 3.10+, so on 3.9 this extra installs nothing and --mcp says why.
+mcp = ["mcp>=0.9.0; python_version >= '3.10'"]
 # `pip install dynamitecircle[term]` enables `dc term` — DC Terminal, the
 # interactive terminal app (the `dc_tui` package ships in the wheel; Textual is
 # the only extra dependency). Tested up to Textual 8.2. `[tui]` is the older name.

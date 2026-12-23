@@ -1,4 +1,6 @@
 """profile-update — explicit, validated field map (fixes the strict-schema 400s)."""
+
+from __future__ import annotations
 import pytest
 
 import dc

@@ -3,6 +3,8 @@
 The committed ``contracts/openapi.json`` snapshot is the release contract.
 Tests should not fetch the live API; live drift is a release-time concern.
 """
+
+from __future__ import annotations
 import inspect
 import json
 from pathlib import Path

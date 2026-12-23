@@ -1,5 +1,7 @@
 """Headless, offline drives of the TUI against `FakeDC` — every section renders,
 navigation works, and the actions hit the client with the right arguments."""
+
+from __future__ import annotations
 import asyncio
 import os
 

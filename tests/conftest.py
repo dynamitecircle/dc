@@ -4,6 +4,8 @@ These tests never touch the network. They import the single-file client
 (``py/dc.py``) as ``dc`` and exercise the argument parsers, request-body
 construction, and MCP ``args=`` schemas directly.
 """
+
+from __future__ import annotations
 import inspect
 import os
 import sys

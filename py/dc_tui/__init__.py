@@ -4,7 +4,7 @@ Ships in the `dynamitecircle` wheel next to the single-file client; Textual is
 the `[term]` extra. `dc.py` calls `run(DC, argv)` after a lazy import, so the
 stdlib-only CLI never pays for this package unless you launch it.
 
-Python 3.10 or newer, same floor as the client.
+Python 3.9 or newer, same floor as the client.
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ __all__ = ["run", "TUI_VERSION"]
 
 TUI_VERSION = "0.1.0"
 
-_MIN_PY = (3, 10)
+_MIN_PY = (3, 9)
 #: Same floor as the [term] extra in pyproject.toml.
 _MIN_TEXTUAL = (6, 0)
 

@@ -4,6 +4,8 @@
 - `--count`, `--ids-only`, `--quiet` work on any list result;
 - every error class has its own exit code.
 """
+
+from __future__ import annotations
 import json
 
 import pytest

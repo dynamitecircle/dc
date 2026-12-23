@@ -1,3 +1,6 @@
+from __future__ import annotations
+
+
 def test_align_row_fits_any_width_and_ends_with_the_date():
     from dc_tui.format import align_row, display_width
     import re
