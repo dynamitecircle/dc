@@ -181,3 +181,25 @@ def test_jq_preflight_skipped_when_count_or_quiet_wins(stub, capsys, monkeypatch
 def test_table_json_fallback_strips_terminal_escapes():
     out = dc.Runtime._table([{"zzz": "a\x1b[2Jb\x9bc"}])
     assert "\x1b" not in out and "\x9b" not in out
+
+
+def test_watch_keeps_a_baseline_for_rooms_past_a_partial_page(monkeypatch, capsys):
+    import time
+    monkeypatch.setenv("DC_API_KEY", "dk_test")
+    polls = iter([
+        {"items": [{"roomID": "a", "roomName": "SaaS", "badgeCount": 5}], "has_more": True},
+        {"items": [{"roomID": "b", "roomName": "AI", "badgeCount": 1}], "has_more": True},   # a fell past the page
+        {"items": [{"roomID": "a", "roomName": "SaaS", "badgeCount": 5}], "has_more": True},
+    ])
+    client = dc.DC()
+    monkeypatch.setattr(client, "inbox", lambda *a, **k: next(polls))
+    slept = []
+
+    def fake_sleep(seconds):
+        slept.append(seconds)
+        if len(slept) >= 3:
+            raise KeyboardInterrupt
+    monkeypatch.setattr(time, "sleep", fake_sleep)
+    assert client.run_watch([]) == 0
+    out = capsys.readouterr().out
+    assert "SaaS  +" not in out and "AI  +1 new" in out

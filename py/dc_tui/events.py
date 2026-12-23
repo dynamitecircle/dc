@@ -294,9 +294,9 @@ class EventsScreen(ListDetailScreen):
 
     def _skip_empty_pages(self, rows: List[dict], cursor: Any, force: bool = False) -> Tuple[List[dict], Any]:
         """A mixed page can hold no event for this tab while later pages do: read on
-        until one has a match (or the list ends) so the tab never sits empty with more to load."""
+        a couple of pages; past that, scrolling the (empty) list loads more."""
         pages = 0
-        while not rows and cursor and pages < 30:        # 30 pages of 100: past any real calendar
+        while not rows and cursor and pages < 2:         # bounded: the rate budget is ~10 requests a minute
             fetched = self.app.data.fetch("events", limit=100, cursor=cursor, force=force)  # type: ignore[attr-defined]
             if fetched.error and fetched.data is None:
                 raise RuntimeError(fetched.error)          # shown as the list error, not an empty tab

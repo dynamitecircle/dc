@@ -3727,7 +3727,10 @@ class DC(Runtime):
                     if count > seen.get(rid, 0) and not first:
                         name = _TERMINAL_CONTROL.sub("", str(room.get("roomName") or room.get("name") or rid))
                         print("%s  %s  +%d new" % (_time.strftime("%H:%M"), name, count - seen.get(rid, 0)), flush=True)
-                seen = current
+                # a room missing from a full answer was read; from a partial page it may only
+                # have dropped below the cut-off, so keep its baseline
+                complete = not (isinstance(data, dict) and data.get("has_more"))
+                seen = current if complete else {**seen, **current}
                 if first:
                     extra = data.get("extra") if isinstance(data, dict) and isinstance(data.get("extra"), dict) else {}
                     total = (data.get("totalUnread") if isinstance(data, dict) else None) or extra.get("totalUnread")

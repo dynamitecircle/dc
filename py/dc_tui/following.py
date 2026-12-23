@@ -8,7 +8,7 @@
 """
 from __future__ import annotations
 
-from typing import Any, List, Tuple
+from typing import Any, List, Optional, Tuple
 
 from .data import Fetched
 from .format import date_range, flag, plural
@@ -233,10 +233,13 @@ class NewTripsScreen(ListDetailScreen):
         return lines
 
     def action_open_detail(self) -> None:
-        self.action_view_person()
+        # Enter / click on a row opens that row's member, not the trip shown in the pane
+        self._open_member(self.selected())
 
     def action_view_person(self) -> None:
-        item = self.target_item()
+        self._open_member(self.target_item())     # the View profile button: the trip on screen
+
+    def _open_member(self, item: Optional[dict]) -> None:
         if item is not None and self._member(item):
             self.app.open_person(dict(self._member(item)))  # type: ignore[attr-defined]
 

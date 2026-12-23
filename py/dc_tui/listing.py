@@ -565,7 +565,7 @@ class ListDetailScreen(DCScreen):
             self.load_more()
 
     def load_more(self) -> None:
-        if not self._next_cursor or getattr(self, "_loading_more", False) or not self.items:
+        if not self._next_cursor or getattr(self, "_loading_more", False):
             return
         self._loading_more = True
         self.set_hint(self.hint_text() + "  [dim]· loading more…[/dim]")
