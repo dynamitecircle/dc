@@ -6,6 +6,8 @@ calls — must also be snake_case (`mcp__dc__trip_create`, field `start_date`).
 These guards lock the kebab->snake conversion at the MCP boundary
 (`_build_input_schema` + the tool-name mapping in `run_mcp`).
 """
+
+from __future__ import annotations
 import dc  # noqa: E402 (sys.path set up by conftest.py)
 
 

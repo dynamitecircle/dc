@@ -16,6 +16,8 @@ Most are not wired to the constant, so bumping ``DC_API_VERSION`` without
 updating them would ship mismatched metadata. This test fails the build in
 that case.
 """
+
+from __future__ import annotations
 import json
 import os
 import re

@@ -1,5 +1,7 @@
 """Member API 2.5 surface: profile lookups, recent trips, read/unread, room
 filters, alert delivery flags, and user-only search."""
+
+from __future__ import annotations
 import pytest
 
 import dc
