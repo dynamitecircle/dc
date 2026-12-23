@@ -15,7 +15,20 @@ the public Python API surface (`dc.DC`, `dc.DCError`, `dc.Result`,
 
 ---
 
-## [Unreleased]
+## [2.8.1] - 2026-12-23
+
+### Added
+- Tracks Member API 2.8.1. `profile-update` / `profile.update()` take five new
+  social fields: `bluesky`, `threads`, `substack`, `tiktok` and `youtube`.
+  `profile` returns them.
+
+### Changed
+- Every social field (`linkedin`, `twitter`, `instagram`, `facebook`,
+  `focusmate`, `github` and the five new ones) now accepts either the username
+  or that network's profile link. The API validates it and stores only the
+  username; Substack stores the publication `name` of `name.substack.com`.
+- Pinned contract (`contracts/openapi.json`) picks up the new `GET` and
+  `PATCH /profile` field descriptions.
 
 ## [2.7.7] - 2026-12-23
 

@@ -127,6 +127,7 @@ export interface ProfileUpdateInput {
   annualRevenue?: AnnualRevenue;
   annualRevenueIsPrivate?: boolean;
   askMeAnythingTopics?: string;
+  bluesky?: string;
   businessDescription?: string;
   businessIndustry?: BusinessIndustry;
   businessName?: string;
@@ -149,11 +150,15 @@ export interface ProfileUpdateInput {
   relevantLocations?: string;
   shirtSize?: ShirtSize;
   spouseName?: string;
+  substack?: string;
   teamSize?: TeamSize;
   teamSizeIsPrivate?: boolean;
+  threads?: string;
+  tiktok?: string;
   twitter?: string;
   whatsApp?: string;
   yearsInBusiness?: YearsInBusiness;
+  youtube?: string;
 }
 
 export interface TripPointInput {
