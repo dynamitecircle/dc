@@ -15,6 +15,26 @@ the public Python API surface (`dc.DC`, `dc.DCError`, `dc.Result`,
 
 ---
 
+## [2.8.3] - 2026-12-25
+
+### Changed
+- Tracks Member API 2.8.3. The pinned contract (`contracts/openapi.json`)
+  describes each list field's item fields on its `items` again, so a list's
+  item shape can be validated. `categoryFollows` items mark `categoryID`,
+  `email` and `push` as required, `GET /trips` list items document
+  `discovery` as `null`, and `GET /rooms` item `type` lists `city`,
+  `country` and `mastermind`. No command changed.
+
+### Fixed
+
+- An HTML error page from the server (a proxy or framework 500) is reported
+  as one readable line instead of raw markup, in the CLI and in `dc term`.
+  `dc term` cards show any failure as a single short line in the error
+  style, name an expired server-side Google login (a failed change says to
+  make it again, a failed read says `r` retries), and the Home inbox card no
+  longer says "all caught up" when the inbox failed to load, also after a
+  resize.
+
 ## [2.8.1] - 2026-12-23
 
 ### Added
@@ -332,16 +352,6 @@ _No customer-facing changes in this release._
   Member API operation. It is a library only: no CLI and no MCP server.
 - Pinned OpenAPI contract under `contracts/` plus an explicit operation map
   that validates API operation → Python command → TypeScript method parity.
-
-### Fixed
-
-- An HTML error page from the server (a proxy or framework 500) is reported
-  as one readable line instead of raw markup, in the CLI and in `dc term`.
-  `dc term` cards show any failure as a single short line in the error
-  style, name an expired server-side Google login (a failed change says to
-  make it again, a failed read says `r` retries), and the Home inbox card no
-  longer says "all caught up" when the inbox failed to load, also after a
-  resize.
 
 ## [2.0.4] – 2026-06-16
 
@@ -1448,7 +1458,8 @@ Tag exists but no PyPI release. Replaced by 1.6.3.
 
 ---
 
-[Unreleased]: https://github.com/dynamitecircle/dc/compare/v2.8.1...HEAD
+[Unreleased]: https://github.com/dynamitecircle/dc/compare/v2.8.3...HEAD
+[2.8.3]: https://github.com/dynamitecircle/dc/compare/v2.8.1...v2.8.3
 [2.8.1]: https://github.com/dynamitecircle/dc/compare/v2.7.7...v2.8.1
 [2.7.7]: https://github.com/dynamitecircle/dc/compare/v2.7.1...v2.7.7
 [2.7.1]: https://github.com/dynamitecircle/dc/compare/v2.6.1...v2.7.1

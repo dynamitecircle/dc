@@ -7,7 +7,7 @@
     "url": "https://github.com/dynamitecircle/dc",
     "source": "github"
   },
-  "version": "2.8.1",
+  "version": "2.8.3",
   "remotes": [
     {
       "type": "streamable-http",
