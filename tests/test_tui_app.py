@@ -595,3 +595,69 @@ def test_search_typing_after_clicking_the_tab_goes_into_the_box(tmp_path):
             assert app.screen.query_one("#search-query", Input).value == "tokyo"
             assert not opened
     run(go())
+
+
+def test_home_inbox_failure_survives_a_resize(tmp_path):
+    """A failed inbox load stays an error card across a layout change; it never
+    turns back into "all caught up"."""
+    class InboxDown(FakeDC):
+        def inbox(self, limit=50, cursor=None):
+            raise RuntimeError("http_error: HTTP 500: <html><body><pre>boom</pre></body></html>")
+
+    async def go():
+        fake = InboxDown()
+        app = DCApp(fake, data=DataClient(fake, cache=DiskCache(tmp_path / "cache")))
+        async with app.run_test(size=(140, 40)) as pilot:
+            await settle(pilot, 1.2)
+            card = app.screen.query_one("#p-inbox", Panel)
+            assert card.has_class("-error")
+            await pilot.resize_terminal(80, 40)
+            await settle(pilot, 1.2)
+            card = app.screen.query_one("#p-inbox", Panel)
+            assert card.has_class("-error")
+            assert card.border_subtitle == "error"
+            prompts = [str(card.list.get_option_at_index(i).prompt) for i in range(card.list.option_count)]
+            assert not any("caught up" in p for p in prompts), prompts
+    run(go())
+
+
+def test_home_inbox_failure_survives_a_same_column_resize(tmp_path):
+    class InboxDown(FakeDC):
+        def inbox(self, limit=50, cursor=None):
+            raise RuntimeError("http_error: HTTP 500: boom")
+
+    async def go():
+        fake = InboxDown()
+        app = DCApp(fake, data=DataClient(fake, cache=DiskCache(tmp_path / "cache")))
+        async with app.run_test(size=(140, 40)) as pilot:
+            await settle(pilot, 1.2)
+            await pilot.resize_terminal(150, 40)
+            await settle(pilot, 1.2)
+            card = app.screen.query_one("#p-inbox", Panel)
+            assert card.has_class("-error") and card.border_subtitle == "error"
+    run(go())
+
+
+def test_failed_refresh_over_empty_cached_inbox_is_not_caught_up(tmp_path):
+    class Flaky(FakeDC):
+        down = False
+
+        def inbox(self, limit=50, cursor=None):
+            if self.down:
+                raise RuntimeError("http_error: HTTP 500: boom")
+            return super().inbox(limit=limit, cursor=cursor)
+
+    async def go():
+        fake = Flaky()
+        fake.badges = {}
+        app = DCApp(fake, data=DataClient(fake, cache=DiskCache(tmp_path / "cache")))
+        async with app.run_test(size=(140, 40)) as pilot:
+            await settle(pilot, 1.2)
+            fake.down = True
+            app.screen.refresh_data(force=True)
+            await settle(pilot, 1.2)
+            card = app.screen.query_one("#p-inbox", Panel)
+            prompts = [str(card.list.get_option_at_index(i).prompt) for i in range(card.list.option_count)]
+            assert any("couldn't refresh" in p for p in prompts), prompts
+            assert not any("caught up" in p for p in prompts), prompts
+    run(go())

@@ -594,3 +594,59 @@ def test_api_cache_names_never_collide():
                                          "http://localhost:21003", "http://localhost:21004")}
     assert len(names) == 4
     assert api_cache_name("http://localhost:21003/") == api_cache_name("http://localhost:21003")
+
+
+def test_clean_error_never_shows_markup_or_lines():
+    from dc_tui.data import clean_error
+    page = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Error: 400 undefined: Getting metadata from plugin failed with error: {&quot;error&quot;:&quot;invalid_grant&quot;}</pre>\n</body>\n</html>\n"
+    msg = clean_error("http_error: HTTP 500: " + page)
+    assert "\n" not in msg and "<" not in msg
+    assert "Google credentials" in msg and "HTTP 500" in msg
+    plain = clean_error("http_error: HTTP 502: <html><body><h1>Bad</h1>\n<p>gateway &amp; proxy</p></body></html>")
+    assert plain == "http_error: HTTP 502: Bad gateway & proxy"
+    assert len(clean_error("y" * 400)) == 160
+    assert clean_error("") == "request failed"
+
+
+def test_fetch_error_is_cleaned(tmp_path):
+    from dc_tui.data import DataClient
+    from dc_tui.cache import DiskCache
+
+    class Broken:
+        def profile(self):
+            raise RuntimeError("http_error: HTTP 500: <html>\n<pre>boom\nagain</pre></html>")
+
+    f = DataClient(Broken(), cache=DiskCache(tmp_path)).fetch("profile")
+    assert f.data is None and f.error == "http_error: HTTP 500: boom again"
+
+
+def test_clean_error_keeps_plain_angle_brackets_and_write_hint():
+    from dc_tui.data import clean_error
+    assert clean_error("run: setup --api-key dk_<api-key>") == "run: setup --api-key dk_<api-key>"
+    assert "make the change again" in clean_error("HTTP 500: server credentials failed: x", write=True)
+    assert "r to retry" in clean_error("HTTP 500: server credentials failed: x")
+
+
+def test_failed_write_gets_write_hint(tmp_path):
+    from dc_tui.data import DataClient
+    from dc_tui.cache import DiskCache
+
+    class Broken:
+        def event_rsvp(self, *a, **k):
+            raise RuntimeError("http_error: HTTP 500: server credentials failed: invalid_grant")
+
+    f = DataClient(Broken(), cache=DiskCache(tmp_path)).mutate("event-rsvp", "e1")
+    assert f.error and "make the change again" in f.error
+
+
+def test_empty_html_error_is_still_an_error(tmp_path):
+    from dc_tui.data import DataClient, clean_error
+    from dc_tui.cache import DiskCache
+    assert clean_error("<html><body></body></html>") == "request failed"
+
+    class Broken:
+        def inbox(self):
+            raise RuntimeError("<html><body></body></html>")
+
+    f = DataClient(Broken(), cache=DiskCache(tmp_path)).fetch("inbox")
+    assert f.data is None and f.error == "request failed"

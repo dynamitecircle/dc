@@ -23,7 +23,37 @@ from typing import Any, Callable, Dict, Iterable, Optional
 from .budget import RateBudget
 from .cache import DiskCache
 
-__all__ = ["DataClient", "Fetched", "INVALIDATES"]
+__all__ = ["DataClient", "Fetched", "INVALIDATES", "clean_error"]
+
+#: Server-side credential failures (an expired Google login behind a local API,
+#: a broken service account) all look like an HTML 500. Name the cause. The
+#: first entry is the prefix dc.py puts on such errors.
+_CREDENTIAL_SIGNS = ("server credentials failed", "Getting metadata from plugin failed",
+                     "invalid_grant", "Could not load the default credentials", "invalid_rapt")
+
+
+def clean_error(message: Any, limit: int = 160, write: bool = False) -> str:
+    """Any failure text as one short, markup-free line a card can show.
+
+    A screen must never print a server's HTML error page or a multi-line
+    traceback: strip tags and entities (only from text that is HTML, so a
+    hint like `dk_<api-key>` survives), keep one line, cap the length.
+    `write`: the failure was a change the user made, which `r` does not redo."""
+    import html
+    import re
+    text = str(message or "").strip()[:20000] or "request failed"
+    if any(sign in text for sign in _CREDENTIAL_SIGNS):
+        status = re.search(r"HTTP (\d{3})", text)
+        return "server error%s: the API's Google credentials failed (%s)" % (
+            " (HTTP %s)" % status.group(1) if status else "",
+            "fix the login, then make the change again" if write else "log in again, then r to retry")
+    if re.search(r"</[a-zA-Z]|<!doctype|<html", text, re.I):
+        parts = text.split("<")                      # linear tag strip
+        text = parts[0] + "".join(" " + p[p.find(">") + 1:] if ">" in p else "<" + p for p in parts[1:])
+        text = html.unescape(text)
+    text = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]|[\x00-\x08\x0b-\x1f\x7f-\x9f]", "", text)
+    text = " ".join(text.split()) or "request failed"    # never an empty (falsy) error
+    return text if len(text) <= limit else text[:limit - 3].rstrip() + "..."
 
 #: Which cached reads a mutation makes stale. Keys are CLI command names.
 INVALIDATES: Dict[str, tuple] = {
@@ -210,7 +240,7 @@ class DataClient:
             try:
                 result = self._method(command)(*args, **kwargs)
             except Exception as exc:  # noqa: BLE001 — DCError / UsageError / network
-                return self._fallback(command, stale, str(exc) or exc.__class__.__name__)
+                return self._fallback(command, stale, clean_error(str(exc) or exc.__class__.__name__))
             data = getattr(result, "data", result)  # unwrap dc.Result
             if command == "limits":
                 self.budget.observe_limits(data)
@@ -244,7 +274,7 @@ class DataClient:
             result = self._method(command)(*args, **kwargs)
         except Exception as exc:  # noqa: BLE001
             return Fetched(command, None, from_cache=False, stale=False, age=0.0,
-                           error=str(exc) or exc.__class__.__name__, fetched_at=now, args=args)
+                           error=clean_error(str(exc) or exc.__class__.__name__, write=True), fetched_at=now, args=args)
         data = getattr(result, "data", result)
         targets = tuple(invalidate) if invalidate is not None else INVALIDATES.get(command, ())
         if targets:

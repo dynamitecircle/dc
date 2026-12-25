@@ -203,3 +203,85 @@ def test_watch_keeps_a_baseline_for_rooms_past_a_partial_page(monkeypatch, capsy
     assert client.run_watch([]) == 0
     out = capsys.readouterr().out
     assert "SaaS  +" not in out and "AI  +1 new" in out
+
+
+def test_html_error_page_becomes_one_line():
+    page = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Error: 400 undefined: Getting metadata from plugin failed with error: {&quot;error&quot;:&quot;invalid_grant&quot;}</pre>\n</body>\n</html>\n"
+    text = dc._error_body_text(page)
+    assert "\n" not in text and "<" not in text and "&quot;" not in text
+    assert text.startswith(dc.CREDENTIAL_PREFIX + ": Error: 400 undefined: Getting metadata")
+    assert dc._error_body_text("<html><head><title>Bad Gateway</title></head><body></body></html>") == "Bad Gateway"
+    assert len(dc._error_body_text("x" * 500)) == 200
+
+
+def test_error_body_prefers_body_text_and_keeps_credential_hint():
+    page = "<html><head><title>Error</title></head><body><p>" + "x" * 300 + " invalid_grant</p></body></html>"
+    text = dc._error_body_text(page)
+    assert text.startswith(dc.CREDENTIAL_PREFIX) and len(text) == 200
+    assert dc._error_body_text("<html><head><title>Error</title></head><body>real cause</body></html>") == "real cause"
+    assert dc._error_body_text("use setup --api-key dk_<api-key>") == "use setup --api-key dk_<api-key>"
+
+
+def test_error_body_is_fast_on_malformed_pages():
+    import time
+    page = "<html>" + "<pre>" * 200000
+    t = time.time()
+    dc._error_body_text(page)
+    assert time.time() - t < 0.5
+
+
+def test_html_500_through_http_client(monkeypatch):
+    import io
+    from urllib import error as urlerror
+    page = ("<!DOCTYPE html><html><head><title>Error</title></head><body><pre>Error: 400 undefined: "
+            "Getting metadata from plugin failed with error: {&quot;error&quot;:&quot;invalid_grant&quot;}</pre></body></html>")
+
+    def boom(req, timeout=30):
+        raise urlerror.HTTPError(req.full_url, 500, "err", {}, io.BytesIO(page.encode()))
+    monkeypatch.setattr(dc.urlrequest, "urlopen", boom)
+    out = dc.HttpClient.request("GET", "http://localhost:1/profile")
+    msg = out.get("message", "")
+    assert msg.startswith("HTTP 500: " + dc.CREDENTIAL_PREFIX)
+
+
+def test_error_body_strips_controls_and_keeps_unicode_offsets():
+    assert dc._error_body_text("<html><body><pre>" + chr(27) + "[31mred" + chr(7) + " alert</pre></body></html>") == "red alert"
+    page = "<html><head><title>" + chr(0x130) + "stanbul</title></head><body><pre>Bad Gateway</pre></body></html>"
+    assert dc._error_body_text(page) == "Bad Gateway"
+
+
+def test_tag_strip_is_linear_on_stray_brackets():
+    import time
+    t = time.time()
+    dc._error_body_text("<html>" + "<" * 200000 + "</x")
+    assert time.time() - t < 0.5
+
+
+def test_non_utf8_html_error_keeps_status_and_text(monkeypatch):
+    import io
+    from email.message import Message
+    from urllib import error as urlerror
+    hdrs = Message()
+    hdrs["Content-Type"] = "text/html; charset=iso-8859-1"
+    cafe = "Caf" + chr(0xe9)
+    page = ("<html><body><pre>" + cafe + " is down</pre></body></html>").encode("latin-1")
+
+    def boom(req, timeout=30):
+        raise urlerror.HTTPError(req.full_url, 502, "bad", hdrs, io.BytesIO(page))
+    monkeypatch.setattr(dc.urlrequest, "urlopen", boom)
+    out = dc.HttpClient.request("GET", "http://localhost:1/profile")
+    assert out.get("message") == "HTTP 502: " + cafe + " is down"
+
+
+def test_unusable_charset_falls_back(monkeypatch):
+    import io
+    from email.message import Message
+    from urllib import error as urlerror
+    hdrs = Message()
+    hdrs["Content-Type"] = "text/html; charset=idna"
+
+    def boom(req, timeout=30):
+        raise urlerror.HTTPError(req.full_url, 502, "bad", hdrs, io.BytesIO(b"<html><body><pre>down</pre></body></html>"))
+    monkeypatch.setattr(dc.urlrequest, "urlopen", boom)
+    out = dc.HttpClient.request("GET", "http://localhost:1/profile")
+    assert out.get("message") == "HTTP 502: down"

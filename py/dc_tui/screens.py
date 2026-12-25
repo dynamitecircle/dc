@@ -466,7 +466,7 @@ class HomeScreen(DCScreen):
             self._build(wanted)
         else:
             for pid, results in list(self._results.items()):
-                self._render_into(pid, results)
+                self._card_arrived(pid, results)
 
     BINDINGS = [
         Binding("up", "card_up", "Up", show=False, priority=True),
@@ -604,7 +604,7 @@ class HomeScreen(DCScreen):
                 panel = Panel(self.TITLES[pid], id=pid)
                 await col.mount(panel)
                 if pid in self._results:
-                    self._render_into(pid, self._results[pid])   # re-render for the new width
+                    self._card_arrived(pid, self._results[pid])   # re-render (or re-fail) for the new width
         if then_fetch:
             self.refresh_data(force=False)
 
@@ -620,7 +620,7 @@ class HomeScreen(DCScreen):
 
     def show_unread(self, fetched: Fetched) -> None:
         """The app-level tick keeps the inbox warm; repaint that card only."""
-        self._render_into("p-inbox", [fetched])
+        self._card_arrived("p-inbox", [fetched])
 
     def current_url(self) -> str:
         return WEB_APP + "/inbox"
@@ -646,6 +646,7 @@ class HomeScreen(DCScreen):
 
     def _card_arrived(self, panel_id: str, results: List[Fetched]) -> None:
         if all(r.error and r.data is None for r in results):
+            self._results[panel_id] = results    # a resize replays the failure, never an older success
             self._fail(panel_id, results[0].error or "failed")
         else:
             self._render_into(panel_id, results)
@@ -701,6 +702,8 @@ class HomeScreen(DCScreen):
                            "%d new" % int(r.get("badgeCount") or 0), room_type_label(r.get("roomType")), prefix=room_icon(r) + " "),
                  ("rooms", r.get("roomID")))
                 for r in rooms[:8]]
+        if not rows and f.error:   # a failed refresh over an empty cache is not "all caught up"
+            rows = [("[$warning]couldn't refresh the inbox[/] [dim]— Enter opens it[/dim]", ("rooms", None))]
         return rows or [("all caught up [dim]— Enter opens your inbox[/dim]", ("rooms", None))], _subtitle(plural(int(total), "unread"), f)
 
     def _render_announcements(self, results: List[Fetched]) -> Tuple[List[str], str]:
