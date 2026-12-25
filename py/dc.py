@@ -781,18 +781,18 @@ class HttpClient:
                 except Exception:
                     resp_headers = {}
                 try:
-                    body = e.read() or b""
+                    err_body = e.read() or b""
                 except Exception:
-                    body = b""
+                    err_body = b""
                 charset = "utf-8"
                 try:
                     charset = e.headers.get_content_charset() or "utf-8"
                 except Exception:
                     pass
                 try:
-                    raw = body.decode(charset, errors="replace")
-                except LookupError:              # an unknown charset name
-                    raw = body.decode("utf-8", errors="replace")
+                    raw = err_body.decode(charset, errors="replace")
+                except (LookupError, UnicodeError):  # unknown or unusable charset name
+                    raw = err_body.decode("utf-8", errors="replace")
                 raw = raw or "{}"
             except urlerror.URLError as e:
                 raise NetworkError(f"Network error contacting {url}: {e.reason}")

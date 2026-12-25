@@ -637,3 +637,16 @@ def test_failed_write_gets_write_hint(tmp_path):
 
     f = DataClient(Broken(), cache=DiskCache(tmp_path)).mutate("event-rsvp", "e1")
     assert f.error and "make the change again" in f.error
+
+
+def test_empty_html_error_is_still_an_error(tmp_path):
+    from dc_tui.data import DataClient, clean_error
+    from dc_tui.cache import DiskCache
+    assert clean_error("<html><body></body></html>") == "request failed"
+
+    class Broken:
+        def inbox(self):
+            raise RuntimeError("<html><body></body></html>")
+
+    f = DataClient(Broken(), cache=DiskCache(tmp_path)).fetch("inbox")
+    assert f.data is None and f.error == "request failed"

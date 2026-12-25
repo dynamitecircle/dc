@@ -271,3 +271,17 @@ def test_non_utf8_html_error_keeps_status_and_text(monkeypatch):
     monkeypatch.setattr(dc.urlrequest, "urlopen", boom)
     out = dc.HttpClient.request("GET", "http://localhost:1/profile")
     assert out.get("message") == "HTTP 502: " + cafe + " is down"
+
+
+def test_unusable_charset_falls_back(monkeypatch):
+    import io
+    from email.message import Message
+    from urllib import error as urlerror
+    hdrs = Message()
+    hdrs["Content-Type"] = "text/html; charset=idna"
+
+    def boom(req, timeout=30):
+        raise urlerror.HTTPError(req.full_url, 502, "bad", hdrs, io.BytesIO(b"<html><body><pre>down</pre></body></html>"))
+    monkeypatch.setattr(dc.urlrequest, "urlopen", boom)
+    out = dc.HttpClient.request("GET", "http://localhost:1/profile")
+    assert out.get("message") == "HTTP 502: down"

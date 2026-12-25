@@ -52,7 +52,7 @@ def clean_error(message: Any, limit: int = 160, write: bool = False) -> str:
         text = parts[0] + "".join(" " + p[p.find(">") + 1:] if ">" in p else "<" + p for p in parts[1:])
         text = html.unescape(text)
     text = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]|[\x00-\x08\x0b-\x1f\x7f-\x9f]", "", text)
-    text = " ".join(text.split())
+    text = " ".join(text.split()) or "request failed"    # never an empty (falsy) error
     return text if len(text) <= limit else text[:limit - 3].rstrip() + "..."
 
 #: Which cached reads a mutation makes stale. Keys are CLI command names.
