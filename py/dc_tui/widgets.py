@@ -143,9 +143,9 @@ class Panel(Vertical):
             self.border_subtitle = "loading…"
 
     def set_error(self, message: str) -> None:
-        self.remove_class("-loading")
-        self.add_class("-error")
         self.set_rows([("[$error]%s[/]" % clean_error(message).replace("[", r"\["), None)], subtitle="error")
+        self.remove_class("-loading")
+        self.add_class("-error")            # after set_rows, which clears it
 
     def target(self) -> Any:
         i = self.list.highlighted

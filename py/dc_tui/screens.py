@@ -604,7 +604,7 @@ class HomeScreen(DCScreen):
                 panel = Panel(self.TITLES[pid], id=pid)
                 await col.mount(panel)
                 if pid in self._results:
-                    self._render_into(pid, self._results[pid])   # re-render for the new width
+                    self._card_arrived(pid, self._results[pid])   # re-render (or re-fail) for the new width
         if then_fetch:
             self.refresh_data(force=False)
 
@@ -646,6 +646,7 @@ class HomeScreen(DCScreen):
 
     def _card_arrived(self, panel_id: str, results: List[Fetched]) -> None:
         if all(r.error and r.data is None for r in results):
+            self._results[panel_id] = results    # a resize replays the failure, never an older success
             self._fail(panel_id, results[0].error or "failed")
         else:
             self._render_into(panel_id, results)

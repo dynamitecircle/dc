@@ -628,21 +628,38 @@ class ArgHelpers:
 
 # ── HTTP client (stdlib only) ──────────────────────────────────────────
 
+#: Server-side credential failures behind an HTML 500 (an expired Google
+#: login behind a local API, a broken service account). Kept as a prefix the
+#: TUI recognises even when the detail itself gets cut short.
+_CREDENTIAL_SIGNS = ("Getting metadata from plugin failed", "invalid_grant", "invalid_rapt",
+                     "Could not load the default credentials")
+CREDENTIAL_PREFIX = "server credentials failed"
+
+
 def _error_body_text(raw: str, limit: int = 200) -> str:
     """A non-JSON error body as one readable line.
 
     Proxies and framework error pages answer with HTML; showing that markup
     to a member (or in a TUI card) is useless. Prefer the <pre> block, then
-    the <title>, strip tags and entities, and collapse whitespace."""
-    text = str(raw or "")
-    if "<" in text and ">" in text:
-        m = (re.search(r"<pre[^>]*>(.*?)</pre>", text, re.S | re.I)
-             or re.search(r"<title[^>]*>(.*?)</title>", text, re.S | re.I))
-        text = m.group(1) if m else text
-        text = re.sub(r"<[^>]+>", " ", text)
-    text = " ".join(_html.unescape(text).split())
-    if not text:
-        return "no details"
+    the <body> text, then the <title>; strip tags and entities and collapse
+    whitespace. The input is capped first so a huge or malformed page costs
+    linear time."""
+    text = str(raw or "")[:20000]
+    credential = any(sign in text for sign in _CREDENTIAL_SIGNS)
+    if re.search(r"</[a-zA-Z]|<!doctype|<html", text, re.I):
+        found, lower = "", text.lower()
+        for tag in ("pre", "body", "title"):          # str.find: one linear pass each
+            start = lower.find("<" + tag)
+            open_end = lower.find(">", start) if start >= 0 else -1
+            close = lower.find("</" + tag, open_end) if open_end >= 0 else -1
+            if close > open_end >= 0:
+                found = re.sub(r"<[^>]*>", " ", text[open_end + 1:close])
+                if found.strip():
+                    break
+        text = found or re.sub(r"<[^>]*>", " ", text)
+    text = " ".join(_html.unescape(text).split()) or "no details"
+    if credential:
+        text = "%s: %s" % (CREDENTIAL_PREFIX, text)
     return text if len(text) <= limit else text[:limit - 3].rstrip() + "..."
 
 class HttpClient:

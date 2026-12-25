@@ -618,3 +618,22 @@ def test_fetch_error_is_cleaned(tmp_path):
 
     f = DataClient(Broken(), cache=DiskCache(tmp_path)).fetch("profile")
     assert f.data is None and f.error == "http_error: HTTP 500: boom again"
+
+
+def test_clean_error_keeps_plain_angle_brackets_and_write_hint():
+    from dc_tui.data import clean_error
+    assert clean_error("run: setup --api-key dk_<api-key>") == "run: setup --api-key dk_<api-key>"
+    assert "make the change again" in clean_error("HTTP 500: server credentials failed: x", write=True)
+    assert "r to retry" in clean_error("HTTP 500: server credentials failed: x")
+
+
+def test_failed_write_gets_write_hint(tmp_path):
+    from dc_tui.data import DataClient
+    from dc_tui.cache import DiskCache
+
+    class Broken:
+        def event_rsvp(self, *a, **k):
+            raise RuntimeError("http_error: HTTP 500: server credentials failed: invalid_grant")
+
+    f = DataClient(Broken(), cache=DiskCache(tmp_path)).mutate("event-rsvp", "e1")
+    assert f.error and "make the change again" in f.error
