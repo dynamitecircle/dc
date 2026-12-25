@@ -620,7 +620,7 @@ class HomeScreen(DCScreen):
 
     def show_unread(self, fetched: Fetched) -> None:
         """The app-level tick keeps the inbox warm; repaint that card only."""
-        self._render_into("p-inbox", [fetched])
+        self._card_arrived("p-inbox", [fetched])
 
     def current_url(self) -> str:
         return WEB_APP + "/inbox"

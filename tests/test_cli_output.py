@@ -203,3 +203,12 @@ def test_watch_keeps_a_baseline_for_rooms_past_a_partial_page(monkeypatch, capsy
     assert client.run_watch([]) == 0
     out = capsys.readouterr().out
     assert "SaaS  +" not in out and "AI  +1 new" in out
+
+
+def test_html_error_page_becomes_one_line():
+    page = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Error: 400 undefined: Getting metadata from plugin failed with error: {&quot;error&quot;:&quot;invalid_grant&quot;}</pre>\n</body>\n</html>\n"
+    text = dc._error_body_text(page)
+    assert "\n" not in text and "<" not in text and "&quot;" not in text
+    assert text.startswith("Error: 400 undefined: Getting metadata")
+    assert dc._error_body_text("<html><head><title>Bad Gateway</title></head><body></body></html>") == "Bad Gateway"
+    assert len(dc._error_body_text("x" * 500)) == 200

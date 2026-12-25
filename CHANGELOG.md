@@ -333,6 +333,14 @@ _No customer-facing changes in this release._
 - Pinned OpenAPI contract under `contracts/` plus an explicit operation map
   that validates API operation → Python command → TypeScript method parity.
 
+### Fixed
+
+- An HTML error page from the server (a proxy or framework 500) is reported
+  as one readable line instead of raw markup, in the CLI and in `dc term`.
+  `dc term` cards show any failure as a single short line, name an expired
+  server-side Google login, and the Home inbox card no longer says "all
+  caught up" when the inbox failed to load.
+
 ## [2.0.4] – 2026-06-16
 
 ### Added

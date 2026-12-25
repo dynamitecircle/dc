@@ -10,6 +10,8 @@ from textual.containers import Vertical
 from textual.widgets import DataTable, Input, OptionList
 from textual.widgets.option_list import Option
 
+from .data import clean_error
+
 
 def _focus_unless_typing(widget) -> None:
     """Pointing at a list takes the keyboard too — unless you are typing in a field."""
@@ -143,7 +145,7 @@ class Panel(Vertical):
     def set_error(self, message: str) -> None:
         self.remove_class("-loading")
         self.add_class("-error")
-        self.set_rows([("[$error]%s[/]" % str(message).replace("[", r"\["), None)], subtitle="error")
+        self.set_rows([("[$error]%s[/]" % clean_error(message).replace("[", r"\["), None)], subtitle="error")
 
     def target(self) -> Any:
         i = self.list.highlighted

@@ -59,6 +59,7 @@ Usage as CLI:
 import base64
 import contextlib
 import contextvars
+import html as _html
 import inspect
 import json
 import os
@@ -627,6 +628,23 @@ class ArgHelpers:
 
 # ── HTTP client (stdlib only) ──────────────────────────────────────────
 
+def _error_body_text(raw: str, limit: int = 200) -> str:
+    """A non-JSON error body as one readable line.
+
+    Proxies and framework error pages answer with HTML; showing that markup
+    to a member (or in a TUI card) is useless. Prefer the <pre> block, then
+    the <title>, strip tags and entities, and collapse whitespace."""
+    text = str(raw or "")
+    if "<" in text and ">" in text:
+        m = (re.search(r"<pre[^>]*>(.*?)</pre>", text, re.S | re.I)
+             or re.search(r"<title[^>]*>(.*?)</title>", text, re.S | re.I))
+        text = m.group(1) if m else text
+        text = re.sub(r"<[^>]+>", " ", text)
+    text = " ".join(_html.unescape(text).split())
+    if not text:
+        return "no details"
+    return text if len(text) <= limit else text[:limit - 3].rstrip() + "..."
+
 class HttpClient:
     """Minimal urllib-based HTTP client — GET/POST/PATCH/DELETE returning JSON.
 
@@ -756,7 +774,7 @@ class HttpClient:
             except json.JSONDecodeError:
                 if status is not None and status >= 400:
                     return {"ok": False, "error": "http_error",
-                            "message": f"HTTP {status}: {raw[:200]}"}
+                            "message": f"HTTP {status}: {_error_body_text(raw)}"}
                 raise DCError(f"Non-JSON response from {url}: {raw[:200]}")
 
             # Retry on 429 if budget allows

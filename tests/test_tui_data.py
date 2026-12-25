@@ -594,3 +594,27 @@ def test_api_cache_names_never_collide():
                                          "http://localhost:21003", "http://localhost:21004")}
     assert len(names) == 4
     assert api_cache_name("http://localhost:21003/") == api_cache_name("http://localhost:21003")
+
+
+def test_clean_error_never_shows_markup_or_lines():
+    from dc_tui.data import clean_error
+    page = "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>Error</title>\n</head>\n<body>\n<pre>Error: 400 undefined: Getting metadata from plugin failed with error: {&quot;error&quot;:&quot;invalid_grant&quot;}</pre>\n</body>\n</html>\n"
+    msg = clean_error("http_error: HTTP 500: " + page)
+    assert "\n" not in msg and "<" not in msg
+    assert "Google credentials" in msg and "HTTP 500" in msg
+    plain = clean_error("http_error: HTTP 502: <html><body><h1>Bad</h1>\n<p>gateway &amp; proxy</p></body></html>")
+    assert plain == "http_error: HTTP 502: Bad gateway & proxy"
+    assert len(clean_error("y" * 400)) == 160
+    assert clean_error("") == "request failed"
+
+
+def test_fetch_error_is_cleaned(tmp_path):
+    from dc_tui.data import DataClient
+    from dc_tui.cache import DiskCache
+
+    class Broken:
+        def profile(self):
+            raise RuntimeError("http_error: HTTP 500: <html>\n<pre>boom\nagain</pre></html>")
+
+    f = DataClient(Broken(), cache=DiskCache(tmp_path)).fetch("profile")
+    assert f.data is None and f.error == "http_error: HTTP 500: boom again"
