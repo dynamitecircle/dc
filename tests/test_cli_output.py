@@ -242,3 +242,32 @@ def test_html_500_through_http_client(monkeypatch):
     out = dc.HttpClient.request("GET", "http://localhost:1/profile")
     msg = out.get("message", "")
     assert msg.startswith("HTTP 500: " + dc.CREDENTIAL_PREFIX)
+
+
+def test_error_body_strips_controls_and_keeps_unicode_offsets():
+    assert dc._error_body_text("<html><body><pre>" + chr(27) + "[31mred" + chr(7) + " alert</pre></body></html>") == "red alert"
+    page = "<html><head><title>" + chr(0x130) + "stanbul</title></head><body><pre>Bad Gateway</pre></body></html>"
+    assert dc._error_body_text(page) == "Bad Gateway"
+
+
+def test_tag_strip_is_linear_on_stray_brackets():
+    import time
+    t = time.time()
+    dc._error_body_text("<html>" + "<" * 200000 + "</x")
+    assert time.time() - t < 0.5
+
+
+def test_non_utf8_html_error_keeps_status_and_text(monkeypatch):
+    import io
+    from email.message import Message
+    from urllib import error as urlerror
+    hdrs = Message()
+    hdrs["Content-Type"] = "text/html; charset=iso-8859-1"
+    cafe = "Caf" + chr(0xe9)
+    page = ("<html><body><pre>" + cafe + " is down</pre></body></html>").encode("latin-1")
+
+    def boom(req, timeout=30):
+        raise urlerror.HTTPError(req.full_url, 502, "bad", hdrs, io.BytesIO(page))
+    monkeypatch.setattr(dc.urlrequest, "urlopen", boom)
+    out = dc.HttpClient.request("GET", "http://localhost:1/profile")
+    assert out.get("message") == "HTTP 502: " + cafe + " is down"

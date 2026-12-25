@@ -466,7 +466,7 @@ class HomeScreen(DCScreen):
             self._build(wanted)
         else:
             for pid, results in list(self._results.items()):
-                self._render_into(pid, results)
+                self._card_arrived(pid, results)
 
     BINDINGS = [
         Binding("up", "card_up", "Up", show=False, priority=True),
@@ -702,6 +702,8 @@ class HomeScreen(DCScreen):
                            "%d new" % int(r.get("badgeCount") or 0), room_type_label(r.get("roomType")), prefix=room_icon(r) + " "),
                  ("rooms", r.get("roomID")))
                 for r in rooms[:8]]
+        if not rows and f.error:   # a failed refresh over an empty cache is not "all caught up"
+            rows = [("[$warning]couldn't refresh the inbox[/] [dim]— Enter opens it[/dim]", ("rooms", None))]
         return rows or [("all caught up [dim]— Enter opens your inbox[/dim]", ("rooms", None))], _subtitle(plural(int(total), "unread"), f)
 
     def _render_announcements(self, results: List[Fetched]) -> Tuple[List[str], str]:

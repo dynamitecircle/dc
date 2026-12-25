@@ -636,28 +636,43 @@ _CREDENTIAL_SIGNS = ("Getting metadata from plugin failed", "invalid_grant", "in
 CREDENTIAL_PREFIX = "server credentials failed"
 
 
+_ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
+
+
+def strip_tags(text: str) -> str:
+    """Drop <...> tags in one linear pass (a regex rescans on every stray '<')."""
+    parts = str(text).split("<")
+    out = [parts[0]]
+    for part in parts[1:]:
+        end = part.find(">")
+        out.append(" " + part[end + 1:] if end >= 0 else "<" + part)
+    return "".join(out)
+
+
 def _error_body_text(raw: str, limit: int = 200) -> str:
     """A non-JSON error body as one readable line.
 
     Proxies and framework error pages answer with HTML; showing that markup
     to a member (or in a TUI card) is useless. Prefer the <pre> block, then
-    the <body> text, then the <title>; strip tags and entities and collapse
-    whitespace. The input is capped first so a huge or malformed page costs
-    linear time."""
+    the <body> text, then the <title>; strip tags, entities and terminal
+    control sequences, and collapse whitespace. The input is capped and every
+    step is linear, so a huge or malformed page stays cheap."""
     text = str(raw or "")[:20000]
     credential = any(sign in text for sign in _CREDENTIAL_SIGNS)
-    if re.search(r"</[a-zA-Z]|<!doctype|<html", text, re.I):
-        found, lower = "", text.lower()
-        for tag in ("pre", "body", "title"):          # str.find: one linear pass each
+    lower = text.translate(_ASCII_LOWER)        # ASCII only: offsets stay valid for the original
+    if "</" in text or "<!doctype" in lower or "<html" in lower:
+        found = ""
+        for tag in ("pre", "body", "title"):
             start = lower.find("<" + tag)
             open_end = lower.find(">", start) if start >= 0 else -1
             close = lower.find("</" + tag, open_end) if open_end >= 0 else -1
             if close > open_end >= 0:
-                found = re.sub(r"<[^>]*>", " ", text[open_end + 1:close])
+                found = strip_tags(text[open_end + 1:close])
                 if found.strip():
                     break
-        text = found or re.sub(r"<[^>]*>", " ", text)
-    text = " ".join(_html.unescape(text).split()) or "no details"
+        text = found or strip_tags(text)
+    text = _TERMINAL_CONTROL.sub("", _html.unescape(text))
+    text = " ".join(text.split()) or "no details"
     if credential:
         text = "%s: %s" % (CREDENTIAL_PREFIX, text)
     return text if len(text) <= limit else text[:limit - 3].rstrip() + "..."
@@ -766,9 +781,19 @@ class HttpClient:
                 except Exception:
                     resp_headers = {}
                 try:
-                    raw = e.read().decode("utf-8") or "{}"
+                    body = e.read() or b""
                 except Exception:
-                    raw = "{}"
+                    body = b""
+                charset = "utf-8"
+                try:
+                    charset = e.headers.get_content_charset() or "utf-8"
+                except Exception:
+                    pass
+                try:
+                    raw = body.decode(charset, errors="replace")
+                except LookupError:              # an unknown charset name
+                    raw = body.decode("utf-8", errors="replace")
+                raw = raw or "{}"
             except urlerror.URLError as e:
                 raise NetworkError(f"Network error contacting {url}: {e.reason}")
 

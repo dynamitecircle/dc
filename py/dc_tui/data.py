@@ -48,8 +48,10 @@ def clean_error(message: Any, limit: int = 160, write: bool = False) -> str:
             " (HTTP %s)" % status.group(1) if status else "",
             "fix the login, then make the change again" if write else "log in again, then r to retry")
     if re.search(r"</[a-zA-Z]|<!doctype|<html", text, re.I):
-        text = re.sub(r"<[^>]*>", " ", text)
+        parts = text.split("<")                      # linear tag strip
+        text = parts[0] + "".join(" " + p[p.find(">") + 1:] if ">" in p else "<" + p for p in parts[1:])
         text = html.unescape(text)
+    text = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]|[\x00-\x08\x0b-\x1f\x7f-\x9f]", "", text)
     text = " ".join(text.split())
     return text if len(text) <= limit else text[:limit - 3].rstrip() + "..."
 
